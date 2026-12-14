@@ -11,7 +11,7 @@
     <string name="m_btn_left">Кнопка очищения выделения</string>
     <string name="rep_show_hide">кнопка: показать/скрыть</string>
     <string name="btn_repeat">кнопка повторения</string>
-    <string name="rep_bar_hint">Оцените степень запоминания (0-10)</string>
+    <string name="rep_bar_hint">Оцените степень запоминания (0–10)</string>
     <string name="title_activity_settings">SettingsActivity</string>
 
     <!-- Preference Titles -->

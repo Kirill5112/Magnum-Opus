@@ -21,7 +21,7 @@ class IntervalsAdapter(
     private val selectedItems: MutableSet<Int> = mutableSetOf()
     private var isSelectionMode = false
 
-    inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.intervalsTitle)
         val quantity: TextView = view.findViewById(R.id.intervalsQuantity)
         val btn: ImageButton = view.findViewById(R.id.intervalsBtn)

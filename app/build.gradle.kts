@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "diploma.work.magnum_opus"
         minSdk = 21
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
@@ -55,7 +55,11 @@ dependencies {
     implementation(libs.androidx.preference)
     implementation(libs.coil)
     implementation(libs.mpandroidchart)
+    implementation(libs.androidx.uiautomator)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.1")
+    androidTestImplementation("androidx.test:rules:1.6.1")
 }

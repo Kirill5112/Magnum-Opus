@@ -20,7 +20,6 @@ dependencyResolutionManagement {
         maven { url = uri("https://jitpack.io")  }
     }
 }
-
 rootProject.name = "Magnum Opus"
 include(":app")
  

@@ -43,19 +43,19 @@ class RepetitionAdapter(
         }
     }
 
-    inner class TextViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    class TextViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val tv: TextView = itemView.findViewById(R.id.mv_item_text_MTV)
     }
 
-    inner class TableTitleViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    class TableTitleViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val container: LinearLayout = itemView.findViewById(R.id.mv_item_table_title_container)
     }
 
-    inner class ChartViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    class ChartViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val chart: LineChart = itemView.findViewById(R.id.lineChart)
     }
 
-    inner class ItemViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    class ItemViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val number: TextView = itemView.findViewById(R.id.mv_item_list_number)
         val valuation: TextView = itemView.findViewById(R.id.mv_item_list_valuation)
         val date: TextView = itemView.findViewById(R.id.mv_item_list_date)

@@ -34,7 +34,7 @@ class MaterialAdapter(
     private var isSelectionMode = false
     private var timer: CountDownTimer? = null
 
-    inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val textView: TextView = view.findViewById(R.id.itemTextView)
         val timerTV: TextView = view.findViewById(R.id.itemTimerTV)
         val btnRep: ImageButton = view.findViewById(R.id.item_btn)

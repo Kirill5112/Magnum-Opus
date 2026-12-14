@@ -34,7 +34,7 @@ class InterAdapter(
     private val listener: InterActionListener
 ) :
     RecyclerView.Adapter<InterAdapter.ViewHolder>() {
-    inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val text: TextView = view.findViewById(R.id.inter_item_text)
         val editBtn: ImageButton = view.findViewById(R.id.inter_item_edit)
         val deleteBtn: ImageButton = view.findViewById(R.id.inter_item_delete)
