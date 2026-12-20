@@ -101,7 +101,7 @@ class RepetitionAdapter(
                         text = content
                     else {
                         setTextColor(ContextCompat.getColor(context, R.color.secondText))
-                        text = "Содержимое пусто"
+                        text = context.getString(R.string.content_empty)
                     }
                     setBackgroundColor(Color.WHITE)
                 }
@@ -129,9 +129,13 @@ class RepetitionAdapter(
                         val entries = items.mapIndexed { _, data ->
                             Entry(data.timestamp.toFloat(), data.valuation.toFloat())
                         }.toTypedArray()
-                        val dataSet = LineDataSet(entries.toMutableList(), "Степень запоминания")
+                        val context = chartViewHolder.itemView.context
+                        val dataSet = LineDataSet(
+                            entries.toMutableList(),
+                            context.getString(R.string.chart_series_name)
+                        )
                         val desc = Description()
-                        desc.text = "График степени запоминания материала"
+                        desc.text = context.getString(R.string.chart_description)
                         dataSet.color = Color.BLUE
                         chartViewHolder.chart.apply {
                             xAxis.valueFormatter = object : ValueFormatter() {

@@ -1,5 +1,6 @@
 package diploma.work.magnum_opus.adapter
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.CountDownTimer
@@ -10,10 +11,10 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
-import diploma.work.magnum_opus.MainActivity.Companion.pressAnimation
 import diploma.work.magnum_opus.MaterialViewActivity
 import diploma.work.magnum_opus.R
 import diploma.work.magnum_opus.RepetitionActivity
+import diploma.work.magnum_opus.ui.common.pressAnimation
 import diploma.work.magnum_opus.item.ItemOfMaterialAdapter
 import java.util.Calendar
 import java.util.Locale
@@ -32,12 +33,28 @@ class MaterialAdapter(
 
     private val selectedItems: MutableSet<Int> = mutableSetOf()
     private var isSelectionMode = false
-    private var timer: CountDownTimer? = null
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val textView: TextView = view.findViewById(R.id.itemTextView)
         val timerTV: TextView = view.findViewById(R.id.itemTimerTV)
         val btnRep: ImageButton = view.findViewById(R.id.item_btn)
+
+        /**
+         * Время повторения материала. Используется для перезапуска таймера
+         * при повторном прикреплении ViewHolder к окну.
+         */
+        var timestamp: Long = 0L
+
+        /**
+         * Таймер конкретного ViewHolder. Отменяется перед повторной привязкой
+         * и при возврате ViewHolder в пул, чтобы не обновлять чужие элементы.
+         */
+        var timer: CountDownTimer? = null
+
+        fun cancelTimer() {
+            timer?.cancel()
+            timer = null
+        }
     }
 
     override fun onCreateViewHolder(viewGroup: ViewGroup, viewType: Int): ViewHolder {
@@ -65,7 +82,9 @@ class MaterialAdapter(
     }
 
     override fun onBindViewHolder(viewHolder: ViewHolder, position: Int) {
+        viewHolder.cancelTimer()
         val item = items[position]
+        viewHolder.timestamp = item.timestamp
         val trigger = item.timestamp - System.currentTimeMillis()
         toggleVisibilityBtn(trigger <= 0, viewHolder)
         viewHolder.apply {
@@ -73,7 +92,7 @@ class MaterialAdapter(
                 startCountDownTimer(viewHolder, trigger)
             else if (item.isCompleted) {
                 toggleVisibilityBtn(false, viewHolder)
-                timerTV.text = "Завершено"
+                timerTV.text = itemView.context.getString(R.string.completed)
             }
             itemView.apply {
                 isSelected = selectedItems.contains(position)
@@ -84,7 +103,7 @@ class MaterialAdapter(
                     textView.text = item.title
                 else{
                     textView.setTextColor(ContextCompat.getColor(context, R.color.secondText))
-                    textView.text = "нет названия"
+                    textView.text = context.getString(R.string.no_title)
                 }
                 setOnClickListener {
                     if (isSelectionMode) {
@@ -106,7 +125,7 @@ class MaterialAdapter(
                         selectionMode(position)
                         notifyItemChanged(position)
                     } else {
-                        pressAnimation(it)
+                        it.pressAnimation()
                         val intent = Intent(context, RepetitionActivity::class.java)
                         intent.putExtra("EXTRA_ID_LONG", item.id)
                         context.startActivity(intent)
@@ -123,6 +142,18 @@ class MaterialAdapter(
 
     override fun getItemCount() = items.size
 
+    override fun onViewRecycled(holder: ViewHolder) {
+        super.onViewRecycled(holder)
+        holder.cancelTimer()
+    }
+
+    override fun onViewAttachedToWindow(holder: ViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        val trigger = holder.timestamp - System.currentTimeMillis()
+        if (trigger > 0 && holder.timer == null)
+            startCountDownTimer(holder, trigger)
+    }
+
     fun getSelectedItems(): List<ItemOfMaterialAdapter> {
         return items.filterIndexed { index, _ -> selectedItems.contains(index) }
     }
@@ -134,10 +165,11 @@ class MaterialAdapter(
     }
 
     private fun startCountDownTimer(viewHolder: ViewHolder, timeMillis: Long) {
-        viewHolder.timerTV.text = getTimerTime(timeMillis)
-        timer = object : CountDownTimer(timeMillis, 1000 * 60) {
+        val context = viewHolder.itemView.context
+        viewHolder.timerTV.text = getTimerTime(context, timeMillis)
+        viewHolder.timer = object : CountDownTimer(timeMillis, 1000 * 60) {
             override fun onTick(timeM: Long) {
-                viewHolder.timerTV.text = getTimerTime(timeM)
+                viewHolder.timerTV.text = getTimerTime(viewHolder.itemView.context, timeM)
             }
 
             override fun onFinish() {
@@ -147,7 +179,7 @@ class MaterialAdapter(
         }.start()
     }
 
-    private fun getTimerTime(timeInMillis: Long): String {
+    private fun getTimerTime(context: Context, timeInMillis: Long): String {
         val now = System.currentTimeMillis()
         val currentCalendar = Calendar.getInstance().apply {
             this@apply.timeInMillis = now
@@ -163,17 +195,10 @@ class MaterialAdapter(
             String.format(Locale.getDefault(), "%02d:%02d", hours, minutes)
         } else {
             val day = timerCalendar.get(Calendar.DAY_OF_MONTH)
-            val month = getMonthNameInGenitive(timerCalendar.get(Calendar.MONTH))
-            "${day}-го $month"
+            val months = context.resources.getStringArray(R.array.months_genitive)
+            val month = months[timerCalendar.get(Calendar.MONTH)]
+            context.getString(R.string.date_with_day_genitive, day, month)
         }
-    }
-
-    private fun getMonthNameInGenitive(month: Int): String {
-        val monthsGenitive = arrayOf(
-            "января", "февраля", "марта", "апреля", "мая", "июня",
-            "июля", "августа", "сентября", "октября", "ноября", "декабря"
-        )
-        return monthsGenitive[month]
     }
 
     private fun toggleVisibilityBtn(btnIsVisible: Boolean, viewHolder: ViewHolder) {

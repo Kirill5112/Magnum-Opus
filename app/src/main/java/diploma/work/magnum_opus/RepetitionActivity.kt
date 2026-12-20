@@ -7,34 +7,24 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.SeekBar
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import diploma.work.magnum_opus.MainActivity.Companion.pressAnimation
 import diploma.work.magnum_opus.databinding.ActivityRepetitionBinding
 import diploma.work.magnum_opus.db.DatabaseHelper
 import diploma.work.magnum_opus.model.Repetition
 import diploma.work.magnum_opus.receiver.NotificationReceiver
+import diploma.work.magnum_opus.ui.common.BaseActivity
+import diploma.work.magnum_opus.ui.common.pressAnimation
 
-@SuppressLint("StaticFieldLeak")
-private var null_binding: ActivityRepetitionBinding? = null
-private val binding
-    get() = null_binding
-        ?: throw IllegalStateException("Binding for ActivityRepetitionBinding must not be null")
-
-class RepetitionActivity : AppCompatActivity() {
+class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
 
     companion object {
-        private lateinit var alarmManager: AlarmManager
         fun setAlarm(context: Context, id: Long, time: Long) {
-            alarmManager = context.getSystemService(ALARM_SERVICE) as AlarmManager
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = Intent(context, NotificationReceiver::class.java).apply {
                 putExtra("EXTRA_ID_LONG", id)
             }
@@ -52,7 +42,7 @@ class RepetitionActivity : AppCompatActivity() {
 
         @SuppressLint("MissingPermission")
         fun cancelAlarm(context: Context, id: Long) {
-            alarmManager = context.getSystemService(ALARM_SERVICE) as AlarmManager
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = Intent(context, NotificationReceiver::class.java)
             val code = (id % Int.MAX_VALUE).toInt()
             val pendingIntent = PendingIntent.getBroadcast(
@@ -69,35 +59,34 @@ class RepetitionActivity : AppCompatActivity() {
 
     private var isHide = true
 
+    override fun createBinding(layoutInflater: LayoutInflater): ActivityRepetitionBinding =
+        ActivityRepetitionBinding.inflate(layoutInflater)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        null_binding = ActivityRepetitionBinding.inflate(layoutInflater)
-        enableEdgeToEdge()
-        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-        setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
         val id = intent.getLongExtra("EXTRA_ID_LONG", -1L)
         val db = DatabaseHelper(this)
-        val material = db.getMaterialById(id)!!
+        val material = db.getMaterialById(id)
         val notificationManager = NotificationManagerCompat.from(this@RepetitionActivity)
+        if (material == null) {
+            Toast.makeText(this, R.string.material_not_found, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
         if (material.isCompleted) {
-            Toast.makeText(this, "последнее повторение уже было завершено", Toast.LENGTH_SHORT)
+            Toast.makeText(this, R.string.repetition_already_completed, Toast.LENGTH_SHORT)
                 .show()
-            val intent1 = Intent(this@RepetitionActivity, MainActivity::class.java)
-            startActivity(intent1)
+            finish()
+            return
         }
         notificationManager.cancel((id % Int.MAX_VALUE).toInt())
         with(binding) {
             repTitle.text = material.title
             repMultiLineTextView.text = material.content
-            val text = "Вспомните как можно больше о '${material.title}'"
+            val text = getString(R.string.repetition_hint, material.title)
             repHt.text = text
             repShowHide.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 isHide = isHide.not()
                 val src = if (isHide) R.drawable.ic_eye_crossed else R.drawable.ic_eye
                 repShowHide.setImageDrawable(
@@ -132,9 +121,17 @@ class RepetitionActivity : AppCompatActivity() {
                 }
             })
             repBtnEnd.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 notificationManager.cancel((id % Int.MAX_VALUE).toInt())
-                val repetition = db.getLastRepetition(material.id!!)!!
+                val repetition = db.getLastRepetition(id)
+                if (repetition == null) {
+                    Toast.makeText(
+                        this@RepetitionActivity,
+                        R.string.repetition_not_found,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@setOnClickListener
+                }
                 repetition.timestamp = System.currentTimeMillis()
                 repetition.valuation = repSb.progress
                 db.updateRepetition(repetition)
@@ -142,13 +139,21 @@ class RepetitionActivity : AppCompatActivity() {
                 if (repetition.number >= quantity) {
                     Toast.makeText(
                         this@RepetitionActivity,
-                        "Последнее повторение завершено",
+                        R.string.last_repetition_completed,
                         Toast.LENGTH_SHORT
                     ).show()
                     material.isCompleted = true
                     db.updateMaterial(material)
                 } else {
-                    val delay = db.getIntervalDelay(material.intervalsId, repetition.number + 1)!!
+                    val delay = db.getIntervalDelay(material.intervalsId, repetition.number + 1)
+                    if (delay == null) {
+                        Toast.makeText(
+                            this@RepetitionActivity,
+                            R.string.next_delay_missing,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        return@setOnClickListener
+                    }
                     val delayInMillis = delay * 60 * 1000
                     val triggerTime = System.currentTimeMillis() + delayInMillis
                     val newRepetition = Repetition(
@@ -157,18 +162,22 @@ class RepetitionActivity : AppCompatActivity() {
                         timestamp = triggerTime,
                         valuation = -1
                     )
-                    db.saveRepetition(newRepetition)!!
-                    setAlarm(this@RepetitionActivity, newRepetition.materialId, triggerTime)
+                    if (db.saveRepetition(newRepetition) == null) {
+                        Toast.makeText(
+                            this@RepetitionActivity,
+                            R.string.next_repetition_schedule_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else
+                        setAlarm(this@RepetitionActivity, newRepetition.materialId, triggerTime)
                 }
                 db.close()
-                val intent = Intent(this@RepetitionActivity, MainActivity::class.java)
-                startActivity(intent)
+                finish()
             }
             repBtnLeft.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 notificationManager.cancel((id % Int.MAX_VALUE).toInt())
-                val intent = Intent(this@RepetitionActivity, MainActivity::class.java)
-                startActivity(intent)
+                finish()
             }
         }
     }

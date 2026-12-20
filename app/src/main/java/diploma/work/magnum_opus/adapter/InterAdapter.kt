@@ -20,8 +20,8 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
-import diploma.work.magnum_opus.MainActivity.Companion.pressAnimation
 import diploma.work.magnum_opus.R
+import diploma.work.magnum_opus.ui.common.pressAnimation
 import androidx.core.view.isVisible
 
 interface InterActionListener {
@@ -72,7 +72,7 @@ class InterAdapter(
             else
                 0
             deleteBtn.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 listener.deleteInter(bindingAdapterPosition + 1)
             }
             if (position != items.size - 1 || position == 0)

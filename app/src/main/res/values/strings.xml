@@ -6,33 +6,85 @@
     <string name="im_btn_add">кнопка добавления</string>
     <string name="title_row_item">title</string>
     <string name="mv_btn_more">кнопка больше действий</string>
-    <string name="many_text">Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста Много текста</string>
     <string name="im_btn_del">Кнопка удаления</string>
     <string name="m_btn_left">Кнопка очищения выделения</string>
     <string name="rep_show_hide">кнопка: показать/скрыть</string>
     <string name="btn_repeat">кнопка повторения</string>
     <string name="rep_bar_hint">Оцените степень запоминания (0–10)</string>
-    <string name="title_activity_settings">SettingsActivity</string>
-
-    <!-- Preference Titles -->
-    <string name="messages_header">Messages</string>
-    <string name="notification_header">Уведомления</string>
-
-    <!-- Messages Preferences -->
-    <string name="signature_title">Your signature</string>
-    <string name="reply_title">Default reply action</string>
-
-    <!-- Sync Preferences -->
-    <string name="post_notifications_title">Включить уведомления</string>
-    <string name="attachment_title">Download incoming attachments</string>
-    <string name="attachment_summary_on">Automatically download attachments for incoming emails
-    </string>
-    <string name="attachment_summary_off">Only download attachments when manually requested</string>
     <string name="btn_filter">кнопка для фильтрации материалов</string>
-    <string name="settings_label">Настройки</string>
     <string name="intervals_label">Интервалы</string>
     <string name="addition_title">Добавить материал</string>
     <string name="left_to_main">кнопка навигации в основное меню</string>
     <string name="inter_title">Интервалы повторения</string>
     <string name="im_btn_add_inter">Кнопка добавления интервала</string>
+
+    <!-- Общие -->
+    <string name="delete">Удалить</string>
+    <string name="edit">Редактировать</string>
+    <string name="cancel">Отменить</string>
+    <string name="ok">ОК</string>
+    <string name="error_no_id">Ошибка, нет id</string>
+
+    <!-- Материалы -->
+    <string name="material_not_found">Материал не найден</string>
+    <string name="material_save_failed">Не удалось сохранить материал</string>
+    <string name="material_repetition_completed">Повторение материала уже завершено</string>
+    <string name="no_materials">Нет ни одного материала</string>
+    <string name="no_title">нет названия</string>
+    <string name="content_empty">Содержимое пусто</string>
+    <string name="completed">Завершено</string>
+    <string name="edit_material_title">Редактирование</string>
+    <string name="to_table">К таблице</string>
+
+    <!-- Повторения -->
+    <string name="repetition_already_completed">Последнее повторение уже было завершено</string>
+    <string name="repetition_hint">Вспомните как можно больше о \'%1$s\'</string>
+    <string name="repetition_not_found">Не найдено повторение материала</string>
+    <string name="last_repetition_completed">Последнее повторение завершено</string>
+    <string name="first_delay_missing">В наборе интервалов нет первой задержки</string>
+    <string name="first_repetition_create_failed">Не удалось создать первое повторение</string>
+    <string name="next_delay_missing">Не найдена задержка для следующего повторения</string>
+    <string name="next_repetition_schedule_failed">Не удалось запланировать следующее повторение</string>
+
+    <!-- Уведомления -->
+    <string name="notification_channel_name">Magnum Opus</string>
+    <string name="notification_channel_description">Канал уведомлений для Magnum Opus</string>
+    <string name="notification_title">MagnumOpus</string>
+    <string name="notification_time_to_repeat">Пришло время повторить материал \"%1$s\"</string>
+    <string name="notification_permission_granted">Разрешение на уведомления предоставлено</string>
+    <string name="notification_permission_denied">Разрешение на уведомления отклонено</string>
+
+    <!-- Фильтр и сортировка -->
+    <string name="hide_completed">Скрыть завершённые</string>
+    <string name="sort">Сортировка</string>
+    <string name="sort_by_date">По дате</string>
+    <string name="sort_by_name">По названию</string>
+    <string name="sort_by_timestamp">По времени повторения</string>
+
+    <!-- Интервалы -->
+    <string name="intervals_not_found">Набор интервалов не найден</string>
+    <string name="intervals_in_use">Этот набор интервалов используется материалом, его нельзя удалить</string>
+    <string name="intervals_create_failed">Ошибка, набор интервалов не был создан</string>
+    <string name="create_intervals_title">Создать набор интервалов</string>
+    <string name="input_intervals_title">Введите название</string>
+    <string name="intervals_count_zero">0 интервалов</string>
+
+    <!-- График и таблица -->
+    <string name="chart_series_name">Степень запоминания</string>
+    <string name="chart_description">График степени запоминания материала</string>
+    <string name="table_number">Номер</string>
+    <string name="table_date">Дата</string>
+    <string name="table_time">Время</string>
+    <string name="table_valuation">Оценка</string>
+
+    <!-- Описания элементов интерфейса -->
+    <string name="content_description_intervals_window">Окно с интервалами</string>
+    <string name="content_description_main_window">Главное окно</string>
+    <string name="content_description_material_window">Материал</string>
+    <string name="btn_info">кнопка инфо</string>
+    <string name="btn_confirm_edit">кнопка подтвердить редактирование</string>
+    <string name="icon_time">иконка времени</string>
+    <string name="btn_edit">кнопка редактирования</string>
+    <string name="btn_delete">кнопка удаления</string>
+    <string name="date_with_day_genitive">%1$d-го %2$s</string>
 </resources>

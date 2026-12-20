@@ -1,16 +1,10 @@
 package diploma.work.magnum_opus
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import diploma.work.magnum_opus.MainActivity.Companion.pressAnimation
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import diploma.work.magnum_opus.adapter.IntervalsAdapter
 import diploma.work.magnum_opus.adapter.ListActionListener
@@ -18,30 +12,20 @@ import diploma.work.magnum_opus.databinding.ActivityIntervalsBinding
 import diploma.work.magnum_opus.db.DatabaseHelper
 import diploma.work.magnum_opus.dialog.CreateIntervalsDialog
 import diploma.work.magnum_opus.model.Intervals
+import diploma.work.magnum_opus.ui.common.BaseActivity
+import diploma.work.magnum_opus.ui.common.pressAnimation
 import java.util.Locale
 
-@SuppressLint("StaticFieldLeak")
-private var null_binding: ActivityIntervalsBinding? = null
-private val binding
-    get() = null_binding
-        ?: throw IllegalStateException("Binding for ActivityIntervalsBinding must not be null")
-
-class IntervalsActivity : AppCompatActivity(), ListActionListener,
+class IntervalsActivity : BaseActivity<ActivityIntervalsBinding>(), ListActionListener,
     CreateIntervalsDialog.OnIntervalsCreatedListener {
     private val db = DatabaseHelper(this@IntervalsActivity)
     private lateinit var items: MutableList<Intervals>
 
+    override fun createBinding(layoutInflater: LayoutInflater): ActivityIntervalsBinding =
+        ActivityIntervalsBinding.inflate(layoutInflater)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        null_binding = ActivityIntervalsBinding.inflate(layoutInflater)
-        enableEdgeToEdge()
-        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-        setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
         items = db.getIntervalsList()
         val intervalsAdapter = IntervalsAdapter(items, this@IntervalsActivity)
         with(binding) {
@@ -50,12 +34,10 @@ class IntervalsActivity : AppCompatActivity(), ListActionListener,
                 adapter = intervalsAdapter
             }
             interBtnLeft.setOnClickListener {
-                pressAnimation(it)
-                val intent = Intent(this@IntervalsActivity, MainActivity::class.java)
-                startActivity(intent)
+                finish()
             }
             interBtnNew.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 val dialog = CreateIntervalsDialog()
                 dialog.show(supportFragmentManager, "createIntervalsDialog")
             }
@@ -71,7 +53,7 @@ class IntervalsActivity : AppCompatActivity(), ListActionListener,
                     } else
                         Toast.makeText(
                             this@IntervalsActivity,
-                            "Этот набор интервалов используется материалом, его нельзя удалить",
+                            R.string.intervals_in_use,
                             Toast.LENGTH_SHORT
                         ).show()
                 }
@@ -91,7 +73,7 @@ class IntervalsActivity : AppCompatActivity(), ListActionListener,
         if (id == null)
             Toast.makeText(
                 this,
-                "Ошибка, набор интервалов не был создан",
+                R.string.intervals_create_failed,
                 Toast.LENGTH_SHORT
             ).show()
         else {

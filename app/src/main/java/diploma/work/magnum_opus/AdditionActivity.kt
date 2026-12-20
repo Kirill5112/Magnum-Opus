@@ -1,53 +1,31 @@
 package diploma.work.magnum_opus
 
-import android.annotation.SuppressLint
-import android.content.Intent
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import coil3.load
-import diploma.work.magnum_opus.MainActivity.Companion.pressAnimation
 import diploma.work.magnum_opus.RepetitionActivity.Companion.setAlarm
 import diploma.work.magnum_opus.databinding.ActivityAdditionBinding
 import diploma.work.magnum_opus.db.DatabaseHelper
 import diploma.work.magnum_opus.model.Intervals
 import diploma.work.magnum_opus.model.Repetition
 import diploma.work.magnum_opus.model.StudyMaterial
+import diploma.work.magnum_opus.ui.common.BaseActivity
+import diploma.work.magnum_opus.ui.common.pressAnimation
 
+class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
 
-@SuppressLint("StaticFieldLeak")
-private var null_binding: ActivityAdditionBinding? = null
-private val binding
-    get() = null_binding
-        ?: throw IllegalStateException("Binding for ActivityAdditionBinding must not be null")
+    /** На экране есть поле ввода — учитываем высоту клавиатуры. */
+    override val imeAware: Boolean = true
 
-class AdditionActivity : AppCompatActivity() {
+    override fun createBinding(layoutInflater: LayoutInflater): ActivityAdditionBinding =
+        ActivityAdditionBinding.inflate(layoutInflater)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        null_binding = ActivityAdditionBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        enableEdgeToEdge()
-        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val bottomPadding = if (ime.bottom < systemBars.bottom) {
-                systemBars.bottom + ime.bottom
-            } else {
-                ime.bottom
-            }
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, bottomPadding)
-            insets
-        }
 
         val db = DatabaseHelper(this@AdditionActivity)
         var intervalsId = 1L
@@ -58,11 +36,10 @@ class AdditionActivity : AppCompatActivity() {
             null
         with(binding) {
             addBtnLeft.setOnClickListener {
-                val intent = Intent(this@AdditionActivity, MainActivity::class.java)
-                startActivity(intent)
+                finish()
             }
             btnAdd.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 val material = StudyMaterial(
                     id = materialEdit?.id,
                     intervalsId = intervalsId,
@@ -72,8 +49,24 @@ class AdditionActivity : AppCompatActivity() {
                     isCompleted = materialEdit?.isCompleted ?: false
                 )
                 if (materialEdit == null) {
-                    val id = db.saveMaterial(material)!!
-                    val delay = db.getIntervalDelay(material.intervalsId, 1)!!
+                    val id = db.saveMaterial(material)
+                    if (id == null) {
+                        Toast.makeText(
+                            this@AdditionActivity,
+                            R.string.material_save_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        return@setOnClickListener
+                    }
+                    val delay = db.getIntervalDelay(material.intervalsId, 1)
+                    if (delay == null) {
+                        Toast.makeText(
+                            this@AdditionActivity,
+                            R.string.first_delay_missing,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        return@setOnClickListener
+                    }
                     val delayInMillis = delay * 60 * 1000
                     val triggerTime = System.currentTimeMillis() + delayInMillis
                     setAlarm(this@AdditionActivity, id, triggerTime)
@@ -83,13 +76,18 @@ class AdditionActivity : AppCompatActivity() {
                         timestamp = triggerTime,
                         valuation = -1
                     )
-                    db.saveRepetition(repetition)!!
+                    if (db.saveRepetition(repetition) == null) {
+                        Toast.makeText(
+                            this@AdditionActivity,
+                            R.string.first_repetition_create_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 } else {
                     db.updateMaterial(material)
                 }
                 db.close()
-                val intent = Intent(this@AdditionActivity, MainActivity::class.java)
-                startActivity(intent)
+                finish()
             }
             val listIntervals = db.getIntervalsList()
             val spinAdapter = ArrayAdapter(
@@ -117,12 +115,9 @@ class AdditionActivity : AppCompatActivity() {
                     }
                 }
             }
-            addBtnAttach.setOnClickListener {
-                imagePicker.launch("image/*")
-            }
             if (materialEdit != null) {
                 additionTitle.setText(materialEdit.title)
-                addTitle.text = "Редактирование"
+                addTitle.setText(R.string.edit_material_title)
                 multiLineEditText.setText(materialEdit.content)
                 addSpin.setSelection(listIntervals.indexOfFirst { i -> i.id == materialEdit.intervalsId })
                 btnAdd.setImageDrawable(
@@ -140,11 +135,4 @@ class AdditionActivity : AppCompatActivity() {
                 )
         }
     }
-
-    private val imagePicker =
-        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            if (uri != null) {
-                binding.additionImage.load(uri)
-            }
-        }
 }

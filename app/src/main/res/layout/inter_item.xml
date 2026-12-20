@@ -27,10 +27,10 @@
             android:inputType="number"
             android:maxLength="10"
             android:minEms="2"
-            android:text="123456789012"
             android:textColor="@color/black"
             android:textSize="16sp"
-            tools:ignore="HardcodedText,LabelFor,TouchTargetSizeCheck" />
+            tools:text="123456789012"
+            tools:ignore="LabelFor,TouchTargetSizeCheck" />
 
         <Space
             android:layout_width="0dp"
@@ -51,10 +51,10 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="@android:color/transparent"
-            android:contentDescription="кнопка подтвердить редактирование"
+            android:contentDescription="@string/btn_confirm_edit"
             android:gravity="center_horizontal"
             android:src="@drawable/ic_confirmation_small"
-            tools:ignore="HardcodedText,TouchTargetSizeCheck" />
+            tools:ignore="TouchTargetSizeCheck" />
     </LinearLayout>
 
     <LinearLayout
@@ -77,10 +77,9 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:background="@android:color/transparent"
-                android:contentDescription="иконка время"
+                android:contentDescription="@string/icon_time"
                 android:gravity="center_horizontal"
-                android:src="@drawable/ic_time_light_blue"
-                tools:ignore="HardcodedText" />
+                android:src="@drawable/ic_time_light_blue" />
 
             <TextView
                 android:id="@+id/inter_item_text"
@@ -90,10 +89,9 @@
                 android:gravity="start"
                 android:paddingStart="5dp"
                 android:paddingEnd="0dp"
-                android:text="20 дней"
                 android:textColor="@color/light_blue_text"
                 android:textSize="18sp"
-                tools:ignore="HardcodedText" />
+                tools:text="20 дней" />
         </LinearLayout>
 
         <Space
@@ -107,10 +105,10 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="20dp"
             android:background="@android:color/transparent"
-            android:contentDescription="кнопка редактирования"
+            android:contentDescription="@string/btn_edit"
             android:gravity="center_horizontal"
             android:src="@drawable/ic_edit"
-            tools:ignore="HardcodedText,TouchTargetSizeCheck" />
+            tools:ignore="TouchTargetSizeCheck" />
 
         <ImageButton
             android:id="@+id/inter_item_delete"
@@ -118,9 +116,9 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
             android:background="@android:color/transparent"
-            android:contentDescription="кнопка удаления"
+            android:contentDescription="@string/btn_delete"
             android:src="@drawable/ic_delete_lines"
-            tools:ignore="HardcodedText,TouchTargetSizeCheck" />
+            tools:ignore="TouchTargetSizeCheck" />
     </LinearLayout>
 
 </LinearLayout>

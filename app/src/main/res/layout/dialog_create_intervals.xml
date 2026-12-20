@@ -10,7 +10,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="@font/anuphan_medium"
-        android:text="Создать набор интервалов"
+        android:text="@string/create_intervals_title"
         android:textColor="@color/black"
         android:textSize="20sp"
         tools:ignore="HardcodedText" />
@@ -22,7 +22,7 @@
         android:layout_marginTop="16dp"
         android:maxLength="50"
         android:fontFamily="@font/anuphan_medium"
-        android:hint="Введите название"
+        android:hint="@string/input_intervals_title"
         android:importantForAutofill="no"
         android:inputType="text"
         android:textColorHint="#546E7A"
@@ -42,7 +42,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="2"
             android:fontFamily="@font/anuphan_medium"
-            android:text="Отменить"
+            android:text="@string/cancel"
             android:textColor="#616161"
             tools:ignore="HardcodedText,VisualLintButtonSize" />
 
@@ -58,7 +58,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="2"
             android:fontFamily="@font/anuphan_medium"
-            android:text="ОК"
+            android:text="@string/ok"
             android:textColor="#2E7D32"
             tools:ignore="HardcodedText,VisualLintButtonSize" />
     </LinearLayout>

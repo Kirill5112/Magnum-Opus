@@ -1,60 +1,46 @@
 package diploma.work.magnum_opus
 
-import android.annotation.SuppressLint
-import android.content.Intent
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
-import diploma.work.magnum_opus.MainActivity.Companion.pressAnimation
 import diploma.work.magnum_opus.adapter.InterActionListener
 import diploma.work.magnum_opus.adapter.InterAdapter
 import diploma.work.magnum_opus.databinding.ActivityIntervalsViewBinding
 import diploma.work.magnum_opus.db.DatabaseHelper
+import diploma.work.magnum_opus.ui.common.BaseActivity
+import diploma.work.magnum_opus.ui.common.pressAnimation
 import kotlin.properties.Delegates
 
-@SuppressLint("StaticFieldLeak")
-private var null_binding: ActivityIntervalsViewBinding? = null
-private val binding
-    get() = null_binding
-        ?: throw IllegalStateException("Binding for ActivityIntervalsViewBinding must not be null")
-private var id by Delegates.notNull<Long>()
-private lateinit var delays: MutableList<Long>
-private lateinit var interAdapter: InterAdapter
-private val text
-    get() = binding.interViewCount
-
-class IntervalsViewActivity : AppCompatActivity(), InterActionListener {
+class IntervalsViewActivity : BaseActivity<ActivityIntervalsViewBinding>(), InterActionListener {
     private val db = DatabaseHelper(this@IntervalsViewActivity)
+    private var id by Delegates.notNull<Long>()
+    private lateinit var delays: MutableList<Long>
+    private lateinit var interAdapter: InterAdapter
+    private val text
+        get() = binding.interViewCount
+
+    /** На экране есть редактируемые поля — учитываем высоту клавиатуры. */
+    override val imeAware: Boolean = true
+
+    override fun createBinding(layoutInflater: LayoutInflater): ActivityIntervalsViewBinding =
+        ActivityIntervalsViewBinding.inflate(layoutInflater)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        null_binding = ActivityIntervalsViewBinding.inflate(layoutInflater)
-        enableEdgeToEdge()
-        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-        setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val bottomPadding = if (ime.bottom < systemBars.bottom) {
-                systemBars.bottom + ime.bottom
-            } else {
-                ime.bottom
-            }
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, bottomPadding)
-            insets
-        }
 
         id = intent.getLongExtra("EXTRA_INTERVALS_ID_LONG", -1L)
         if (id == -1L) {
-            Toast.makeText(this, "Ошибка, нет id", Toast.LENGTH_SHORT).show()
-            val intent = Intent(this, IntervalsActivity::class.java)
-            startActivity(intent)
+            Toast.makeText(this, R.string.error_no_id, Toast.LENGTH_SHORT).show()
+            finish()
+            return
         }
-        val intervals = db.getIntervalsObject(id)!!
+        val intervals = db.getIntervalsObject(id)
+        if (intervals == null) {
+            Toast.makeText(this, R.string.intervals_not_found, Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
         delays = db.getDelayList(id)
         interAdapter = InterAdapter(delays, this@IntervalsViewActivity)
         with(binding) {
@@ -65,12 +51,11 @@ class IntervalsViewActivity : AppCompatActivity(), InterActionListener {
                 adapter = interAdapter
             }
             intervalsViewBtnLeft.setOnClickListener {
-                pressAnimation(it)
-                val intent = Intent(this@IntervalsViewActivity, IntervalsActivity::class.java)
-                startActivity(intent)
+                it.pressAnimation()
+                finish()
             }
             interViewBtnNew.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 delays.add(30L)
                 interAdapter.apply {
                     notifyItemInserted(delays.size - 1)
@@ -91,7 +76,7 @@ class IntervalsViewActivity : AppCompatActivity(), InterActionListener {
                 interViewCount.text = getDeclinationText(delays.size)
             }
             intervalsViewInfo.setOnClickListener{
-                pressAnimation(it)
+                it.pressAnimation()
             }
         }
     }

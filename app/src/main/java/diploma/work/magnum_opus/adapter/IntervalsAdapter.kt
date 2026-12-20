@@ -7,7 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
-import diploma.work.magnum_opus.MainActivity.Companion.pressAnimation
+import diploma.work.magnum_opus.ui.common.pressAnimation
 import androidx.recyclerview.widget.RecyclerView
 import diploma.work.magnum_opus.IntervalsViewActivity
 import diploma.work.magnum_opus.R
@@ -62,7 +62,7 @@ class IntervalsAdapter(
                     if (selectedItems.contains(position)) Color.LTGRAY else Color.WHITE
                 )
                 btn.setOnClickListener {
-                    pressAnimation(it)
+                    it.pressAnimation()
                     val intent = Intent(context, IntervalsViewActivity::class.java)
                     intent.putExtra("EXTRA_INTERVALS_ID_LONG", item.id)
                     context.startActivity(intent)

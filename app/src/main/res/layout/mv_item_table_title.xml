@@ -18,10 +18,9 @@
         android:layout_weight="2"
         android:fontFamily="@font/anuphan_medium"
         android:gravity="center_horizontal"
-        android:text="Номер"
+        android:text="@string/table_number"
         android:textColor="@color/black"
-        android:textSize="16sp"
-        tools:ignore="HardcodedText" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/mv_item_list_date"
@@ -30,10 +29,9 @@
         android:layout_weight="5"
         android:fontFamily="@font/anuphan_medium"
         android:gravity="center_horizontal"
-        android:text="Дата"
+        android:text="@string/table_date"
         android:textColor="@color/black"
-        android:textSize="16sp"
-        tools:ignore="HardcodedText" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/mv_item_list_time"
@@ -42,10 +40,9 @@
         android:layout_weight="3"
         android:fontFamily="@font/anuphan_medium"
         android:gravity="center_horizontal"
-        android:text="Время"
+        android:text="@string/table_time"
         android:textColor="@color/black"
-        android:textSize="16sp"
-        tools:ignore="HardcodedText" />
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/mv_item_list_valuation"
@@ -54,8 +51,7 @@
         android:layout_weight="2"
         android:fontFamily="@font/anuphan_medium"
         android:gravity="center_horizontal"
-        android:text="Оценка"
+        android:text="@string/table_valuation"
         android:textColor="@color/black"
-        android:textSize="16sp"
-        tools:ignore="HardcodedText" />
+        android:textSize="16sp" />
 </LinearLayout>

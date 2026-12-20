@@ -55,9 +55,12 @@ app/src/main/java/diploma/work/magnum_opus/
 ├── db/DatabaseHelper.kt         # Вся работа с SQLite
 ├── dialog/CreateIntervalsDialog.kt
 ├── receiver/NotificationReceiver.kt  # BroadcastReceiver: показывает уведомление о повторении
-└── settings/
-    ├── AppPreferences.kt        # SharedPreferences-обёртка (completed_is_hide, sort_id, sort_direction)
-    └── SettingsFragment.kt
+├── settings/
+│   ├── AppPreferences.kt        # SharedPreferences-обёртка (completed_is_hide, sort_id, sort_direction)
+│   └── SettingsFragment.kt
+└── ui/common/
+    ├── BaseActivity.kt          # Базовый класс экранов: binding, enableEdgeToEdge, отступы (systemBars/IME)
+    └── ViewExtensions.kt        # Extension `View.pressAnimation()` — анимация нажатия
 ```
 
 Ресурсы: `res/layout/*` (ViewBinding-классы), `res/drawable/*` (векторные иконки), `res/values/strings.xml` (русские строки), `res/xml/root_preferences.xml`.
@@ -94,9 +97,10 @@ app/src/main/java/diploma/work/magnum_opus/
 ## Соглашения и особенности кода
 
 - Комментарии и пользовательские строки — на русском; новые строки интерфейса добавлять в `strings.xml` (часть текста пока захардкожена в Activity/адаптерах — допустимо следовать существующему стилю, но предпочтительно выносить в ресурсы).
-- ViewBinding: в Activity используется **файловый** `private var null_binding` + геттер `binding`, инициализируемый в `onCreate` (паттерн проекта, с `@SuppressLint("StaticFieldLeak")`). Новые Activity делать в том же стиле.
-- Все экраны вызывают `enableEdgeToEdge()` и обрабатывают `WindowInsetsCompat` (системные бары; в `AdditionActivity`/`IntervalsViewActivity` также IME).
-- Анимация нажатия — `MainActivity.Companion.pressAnimation(view)`.
+- ViewBinding: все Activity наследуют `BaseActivity<B : ViewBinding>` (`ui/common/BaseActivity.kt`) и реализуют `createBinding(layoutInflater)`. Поле `binding` — `protected val` экземпляра (обращение после `onDestroy` бросает `IllegalStateException`), ссылка обнуляется в `onDestroy`. Файловый паттерн `null_binding` + `@SuppressLint("StaticFieldLeak")` больше не используется.
+- Все экраны получают `enableEdgeToEdge()` и обработку `WindowInsetsCompat` из `BaseActivity`. Для экранов с вводом текста (`AdditionActivity`, `IntervalsViewActivity`) переопределяется `override val imeAware = true` — тогда к нижнему отступу прибавляется высота клавиатуры.
+- Анимация нажатия — extension `View.pressAnimation()` из `ui/common/ViewExtensions.kt` (вызов: `it.pressAnimation()`).
+- Возврат «назад» с вложенных экранов выполняется через `finish()`, а не через `startActivity(MainActivity)`. `MainActivity` перезагружает список в `onResume()`, поэтому изменения с других экранов видны сразу.
 - Передача id между экранами — через `Intent.putExtra("EXTRA_ID_LONG", id)` (материал/повторение) и `"EXTRA_INTERVALS_ID_LONG"` (набор интервалов).
 - Режим множественного выбора в списках реализован внутри адаптеров через `ListActionListener` (`isSelectionMode`, `changeCounter`); фон выбранного элемента — `Color.LTGRAY`.
 - Склонения числительных на русском реализованы вручную (`InterAdapter.getDeclinationText`, `IntervalsViewActivity.getDeclinationText`).

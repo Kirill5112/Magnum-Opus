@@ -106,8 +106,8 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, "storage", nu
         db.execSQL("INSERT INTO interval VALUES (1, 4, 1440);")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase?, oldVersion: Int, newVersion: Int) {
-        db!!.execSQL("DROP TABLE material")
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE material")
         db.execSQL("DROP TABLE repetition")
         db.execSQL("DROP TABLE intervals")
         db.execSQL("DROP TABLE interval")
@@ -258,12 +258,19 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, "storage", nu
         return repetition
     }
 
+    /**
+     * Метод получения списка завершённых повторений материала
+     *
+     * @param materialId id материала, повторения которого нужно получить
+     * @return возвращает список повторений, отсортированный по номеру повторения
+     */
     fun getRepetitionsList(materialId: Long): List<ItemOfRepetitionAdapter> {
         val db = readableDatabase
         val query = """
             SELECT * FROM repetition
             WHERE material_id = ?
             GROUP BY number
+            ORDER BY number
             """.trimIndent()
         val cursor = db.rawQuery(query, arrayOf("$materialId"))
         val repetitionsList = mutableListOf<ItemOfRepetitionAdapter>()
@@ -400,6 +407,10 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, "storage", nu
         }
     }
 
+    /**
+     * Возвращает количество интервалов набора.
+     * Если набор не найден, возвращается 0.
+     */
     fun getQuantity(id: Long): Int {
         val db = readableDatabase
         val cursor = db.rawQuery(
@@ -415,7 +426,7 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, "storage", nu
         } else null
         cursor.close()
 
-        return quantity!!
+        return quantity ?: 0
     }
 
     fun getIntervalsList(): MutableList<Intervals> {

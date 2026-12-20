@@ -45,7 +45,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="@android:color/transparent"
-            android:contentDescription="кнопка инфо"
+            android:contentDescription="@string/btn_info"
             app:srcCompat="@drawable/ic_info"
             tools:ignore="HardcodedText" />
     </LinearLayout>
@@ -69,7 +69,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/anuphan_medium"
             android:gravity="center"
-            android:text="0 интервалов"
+            android:text="@string/intervals_count_zero"
             android:textColor="@color/secondText"
             android:textSize="20sp"
             tools:ignore="HardcodedText" />
@@ -89,7 +89,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/anuphan_medium"
             android:gravity="center"
-            android:text="Добавить"
+            android:text="@string/btn_add"
             android:textColor="@color/black"
             android:textSize="20sp"
             tools:ignore="HardcodedText" />
@@ -100,7 +100,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:background="#FFF"
-        android:contentDescription="Окно с интервалами"
+        android:contentDescription="@string/content_description_intervals_window"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

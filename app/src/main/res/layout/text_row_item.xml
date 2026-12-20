@@ -29,12 +29,11 @@
         android:layout_weight="1"
         android:fontFamily="@font/anuphan_medium"
         android:gravity="center_horizontal"
-        android:text="таймер"
+        tools:text="таймер"
         android:textColor="@color/black"
 
         android:textSize="18sp"
-        android:visibility="visible"
-        tools:ignore="HardcodedText" />
+        android:visibility="visible" />
 
     <ImageButton
         android:id="@+id/item_btn"

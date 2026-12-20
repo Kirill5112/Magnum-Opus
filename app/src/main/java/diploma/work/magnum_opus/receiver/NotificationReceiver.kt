@@ -14,13 +14,13 @@ import diploma.work.magnum_opus.db.DatabaseHelper
 class NotificationReceiver : BroadcastReceiver() {
     @SuppressLint("MissingPermission")
     override fun onReceive(context: Context?, intent: Intent?) {
-        val id = intent!!.getLongExtra("EXTRA_ID_LONG", -1)
+        if (context == null || intent == null) return
+        val id = intent.getLongExtra("EXTRA_ID_LONG", -1L)
         if (id == -1L) return
         val repetitionIntent = Intent(context, RepetitionActivity::class.java).apply {
             putExtra("EXTRA_ID_LONG", id)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
-        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         val code = (id % Int.MAX_VALUE).toInt()
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -28,12 +28,16 @@ class NotificationReceiver : BroadcastReceiver() {
             repetitionIntent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val db = DatabaseHelper(context!!)
-        val material = db.getMaterialById(id)!!
+        val db = DatabaseHelper(context)
+        val material = db.getMaterialById(id)
+        db.close()
+        if (material == null) return
         val builder = NotificationCompat.Builder(context, "MagnumOpus")
             .setSmallIcon(R.drawable.ic_launcher_background)
-            .setContentTitle("MagnumOpus")
-            .setContentText("Пришло время повторить материал \"${material.title}\"")
+            .setContentTitle(context.getString(R.string.notification_title))
+            .setContentText(
+                context.getString(R.string.notification_time_to_repeat, material.title)
+            )
             .setAutoCancel(true)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

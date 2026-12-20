@@ -1,29 +1,23 @@
 package diploma.work.magnum_opus
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.view.animation.ScaleAnimation
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import diploma.work.magnum_opus.settings.AppPreferences.completedIsHide
@@ -35,29 +29,20 @@ import diploma.work.magnum_opus.db.DatabaseHelper
 import diploma.work.magnum_opus.item.ItemOfMaterialAdapter
 import diploma.work.magnum_opus.settings.AppPreferences.sortId
 import diploma.work.magnum_opus.settings.AppPreferences.sortIsIncreasing
+import diploma.work.magnum_opus.ui.common.BaseActivity
+import diploma.work.magnum_opus.ui.common.pressAnimation
 import java.util.Locale
 
-
-@SuppressLint("StaticFieldLeak")
-private var null_binding: ActivityMainBinding? = null
-private val binding
-    get() = null_binding
-        ?: throw IllegalStateException("Binding for ActivityMainBinding must not be null")
-private lateinit var items: MutableList<ItemOfMaterialAdapter>
-
-class MainActivity : AppCompatActivity(), ListActionListener {
+class MainActivity : BaseActivity<ActivityMainBinding>(), ListActionListener {
     private val db = DatabaseHelper(this@MainActivity)
+    private lateinit var items: MutableList<ItemOfMaterialAdapter>
+    private lateinit var materialAdapter: MaterialAdapter
+
+    override fun createBinding(layoutInflater: LayoutInflater): ActivityMainBinding =
+        ActivityMainBinding.inflate(layoutInflater)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        null_binding = ActivityMainBinding.inflate(layoutInflater)
-        enableEdgeToEdge()
-        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
-        setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
         if (ActivityCompat.checkSelfPermission(
                 this,
                 Manifest.permission.POST_NOTIFICATIONS
@@ -71,7 +56,7 @@ class MainActivity : AppCompatActivity(), ListActionListener {
         items = db.getItemsOfMaterialAdapterList(this@MainActivity)
         with(binding) {
             btnNew.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 val intent = Intent(this@MainActivity, AdditionActivity::class.java)
                 startActivity(intent)
             }
@@ -81,16 +66,16 @@ class MainActivity : AppCompatActivity(), ListActionListener {
              */
             val more = createPopupMenuMore(btnMore)
             btnMore.setOnClickListener {
-                pressAnimation(it)
+                it.pressAnimation()
                 more.show()
             }
-            val materialAdapter = MaterialAdapter(items, this@MainActivity)
+            materialAdapter = MaterialAdapter(items, this@MainActivity)
             recyclerView.apply {
                 layoutManager = LinearLayoutManager(this@MainActivity)
                 adapter = materialAdapter
             }
-            val filter = createPopupMenuFilter(btnFilter, materialAdapter)
-            btnFilter.setOnClickListener { pressAnimation(it); filter.show() }
+            val filter = createPopupMenuFilter(btnFilter)
+            btnFilter.setOnClickListener { it.pressAnimation(); filter.show() }
             if (items.isEmpty()) {
                 recyclerView.visibility = View.INVISIBLE
                 noMaterialsTv.visibility = View.VISIBLE
@@ -117,6 +102,15 @@ class MainActivity : AppCompatActivity(), ListActionListener {
         }
     }
 
+    /**
+     * Список перезагружается при каждом возврате на экран,
+     * чтобы отражать изменения, выполненные на других экранах.
+     */
+    override fun onResume() {
+        super.onResume()
+        updateList()
+    }
+
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             && ContextCompat.checkSelfPermission(
@@ -130,13 +124,13 @@ class MainActivity : AppCompatActivity(), ListActionListener {
                 if (isGranted) {
                     Toast.makeText(
                         this,
-                        "Разрешение на уведомления предоставлено",
+                        R.string.notification_permission_granted,
                         Toast.LENGTH_SHORT
                     ).show()
                 } else {
                     Toast.makeText(
                         this,
-                        "Разрешение на уведомления отклонено",
+                        R.string.notification_permission_denied,
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -147,8 +141,8 @@ class MainActivity : AppCompatActivity(), ListActionListener {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name: CharSequence = "Magnum Opus"
-            val description = "Канал уведомлений для Magnum Opus"
+            val name: CharSequence = getString(R.string.notification_channel_name)
+            val description = getString(R.string.notification_channel_description)
             val importance = NotificationManager.IMPORTANCE_HIGH
             val channel = NotificationChannel("MagnumOpus", name, importance)
             channel.description = description
@@ -189,39 +183,23 @@ class MainActivity : AppCompatActivity(), ListActionListener {
         const val ID_SORT_DATE = 3
         const val ID_SORT_NAME = 4
         const val ID_SORT_TIMESTAMP = 5
-
-        //        private const val ID_SETTINGS = 6
         private const val ID_INTERVALS = 7
-
-        fun pressAnimation(view: View) {
-            val scaleAnimation = ScaleAnimation(
-                0.85f,
-                1.0f,
-                0.85f,
-                1.0f,
-                ScaleAnimation.RELATIVE_TO_SELF,
-                0.5f,
-                ScaleAnimation.RELATIVE_TO_SELF,
-                0.5f
-            )
-            scaleAnimation.duration = 100
-            view.startAnimation(scaleAnimation)
-        }
     }
 
     private fun createPopupMenuFilter(
-        view: View, materialAdapter: MaterialAdapter
+        view: View
     ): PopupMenu {
         val popupMenu = PopupMenu(view.context, view)
 
         val hideCompletedItem =
-            popupMenu.menu.add(1, ID_HIDE_COMPLETED, Menu.NONE, "Скрыть завершённые")
+            popupMenu.menu.add(1, ID_HIDE_COMPLETED, Menu.NONE, getString(R.string.hide_completed))
         hideCompletedItem.isCheckable = true
         hideCompletedItem.isChecked = completedIsHide
-        val sortSubMenu = popupMenu.menu.addSubMenu(3, ID_SORT, Menu.NONE, "Сортировка")
-        sortSubMenu.add(3, ID_SORT_DATE, Menu.NONE, "По дате")
-        sortSubMenu.add(3, ID_SORT_NAME, Menu.NONE, "По названию")
-        sortSubMenu.add(3, ID_SORT_TIMESTAMP, Menu.NONE, "По времени повторения")
+        val sortSubMenu =
+            popupMenu.menu.addSubMenu(3, ID_SORT, Menu.NONE, getString(R.string.sort))
+        sortSubMenu.add(3, ID_SORT_DATE, Menu.NONE, getString(R.string.sort_by_date))
+        sortSubMenu.add(3, ID_SORT_NAME, Menu.NONE, getString(R.string.sort_by_name))
+        sortSubMenu.add(3, ID_SORT_TIMESTAMP, Menu.NONE, getString(R.string.sort_by_timestamp))
         val sortUp = AppCompatResources.getDrawable(this, R.drawable.ic_sort_up)
         val sortDown = AppCompatResources.getDrawable(this, R.drawable.ic_sort_down)
         popupMenu.menu.findItem(sortId).icon = if (sortIsIncreasing) sortUp else sortDown
@@ -236,7 +214,7 @@ class MainActivity : AppCompatActivity(), ListActionListener {
                     setSortIconAndID(popupMenu, it)
                 }
             }
-            updateList(materialAdapter)
+            updateList()
             return@setOnMenuItemClickListener true
         }
         return popupMenu
@@ -262,7 +240,7 @@ class MainActivity : AppCompatActivity(), ListActionListener {
         }
     }
 
-    private fun updateList(materialAdapter: MaterialAdapter) {
+    private fun updateList() {
         val size = items.size
         items.clear()
         items.addAll(db.getItemsOfMaterialAdapterList(this@MainActivity))
@@ -282,15 +260,9 @@ class MainActivity : AppCompatActivity(), ListActionListener {
         view: View
     ): PopupMenu {
         val popupMenu = PopupMenu(view.context, view)
-//        popupMenu.menu.add(2, ID_SETTINGS, Menu.NONE, getString(R.string.settings_label))
         popupMenu.menu.add(2, ID_INTERVALS, Menu.NONE, getString(R.string.intervals_label))
         popupMenu.setOnMenuItemClickListener {
             when (it.itemId) {
-//                ID_SETTINGS -> {
-//                    val intent = Intent(this@MainActivity, SettingsActivity::class.java)
-//                    startActivity(intent)
-//                }
-
                 ID_INTERVALS -> {
                     val intent = Intent(this@MainActivity, IntervalsActivity::class.java)
                     startActivity(intent)
