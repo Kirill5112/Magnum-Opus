@@ -12,30 +12,33 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.PopupMenu
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import diploma.work.magnum_opus.settings.AppPreferences.completedIsHide
-import diploma.work.magnum_opus.MaterialViewActivity.Companion.deleteMaterial
-import diploma.work.magnum_opus.adapter.MaterialAdapter
 import diploma.work.magnum_opus.adapter.ListActionListener
+import diploma.work.magnum_opus.adapter.MaterialAdapter
+import diploma.work.magnum_opus.data.preferences.PreferencesRepository
+import diploma.work.magnum_opus.data.repository.MaterialRepository
 import diploma.work.magnum_opus.databinding.ActivityMainBinding
-import diploma.work.magnum_opus.db.DatabaseHelper
 import diploma.work.magnum_opus.item.ItemOfMaterialAdapter
-import diploma.work.magnum_opus.settings.AppPreferences.sortId
-import diploma.work.magnum_opus.settings.AppPreferences.sortIsIncreasing
+import diploma.work.magnum_opus.model.MaterialSort
+import diploma.work.magnum_opus.service.AlarmScheduler
 import diploma.work.magnum_opus.ui.common.BaseActivity
 import diploma.work.magnum_opus.ui.common.pressAnimation
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 class MainActivity : BaseActivity<ActivityMainBinding>(), ListActionListener {
-    private val db = DatabaseHelper(this@MainActivity)
-    private lateinit var items: MutableList<ItemOfMaterialAdapter>
+    private val materialRepository by lazy { MaterialRepository.getInstance(this@MainActivity) }
+    private val alarmScheduler by lazy { AlarmScheduler(this@MainActivity) }
+    private val preferencesRepository by lazy { PreferencesRepository.getInstance(this@MainActivity) }
+    private val items = mutableListOf<ItemOfMaterialAdapter>()
     private lateinit var materialAdapter: MaterialAdapter
 
     override fun createBinding(layoutInflater: LayoutInflater): ActivityMainBinding =
@@ -53,7 +56,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ListActionListener {
 
         createNotificationChannel()
 
-        items = db.getItemsOfMaterialAdapterList(this@MainActivity)
         with(binding) {
             btnNew.setOnClickListener {
                 it.pressAnimation()
@@ -76,30 +78,14 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ListActionListener {
             }
             val filter = createPopupMenuFilter(btnFilter)
             btnFilter.setOnClickListener { it.pressAnimation(); filter.show() }
-            if (items.isEmpty()) {
-                recyclerView.visibility = View.INVISIBLE
-                noMaterialsTv.visibility = View.VISIBLE
-                return
-            }
-
-            btnDel.setOnClickListener {
-                val selectedItems = materialAdapter.getSelectedItems()
-                for (item in selectedItems) {
-                    val index = items.indexOf(item)
-                    if (index != -1) {
-                        items.removeAt(index)
-                        materialAdapter.notifyItemRemoved(index)
-                    }
-                    deleteMaterial(this@MainActivity, item.id)
-                }
-                materialAdapter.clearSelection()
-                isSelectionMode(false)
-            }
+            btnDel.setOnClickListener { deleteSelectedItems() }
             btnLeft.setOnClickListener {
                 materialAdapter.clearSelection()
                 isSelectionMode(false)
             }
         }
+
+        observeItems()
     }
 
     /**
@@ -108,7 +94,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ListActionListener {
      */
     override fun onResume() {
         super.onResume()
-        updateList()
+        materialRepository.refresh()
     }
 
     private fun requestNotificationPermission() {
@@ -180,9 +166,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ListActionListener {
     companion object {
         private const val ID_HIDE_COMPLETED = 1
         private const val ID_SORT = 2
-        const val ID_SORT_DATE = 3
-        const val ID_SORT_NAME = 4
-        const val ID_SORT_TIMESTAMP = 5
         private const val ID_INTERVALS = 7
     }
 
@@ -194,27 +177,27 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ListActionListener {
         val hideCompletedItem =
             popupMenu.menu.add(1, ID_HIDE_COMPLETED, Menu.NONE, getString(R.string.hide_completed))
         hideCompletedItem.isCheckable = true
-        hideCompletedItem.isChecked = completedIsHide
+        hideCompletedItem.isChecked = preferencesRepository.completedIsHide.value
         val sortSubMenu =
             popupMenu.menu.addSubMenu(3, ID_SORT, Menu.NONE, getString(R.string.sort))
-        sortSubMenu.add(3, ID_SORT_DATE, Menu.NONE, getString(R.string.sort_by_date))
-        sortSubMenu.add(3, ID_SORT_NAME, Menu.NONE, getString(R.string.sort_by_name))
-        sortSubMenu.add(3, ID_SORT_TIMESTAMP, Menu.NONE, getString(R.string.sort_by_timestamp))
+        sortSubMenu.add(3, MaterialSort.ID_SORT_DATE, Menu.NONE, getString(R.string.sort_by_date))
+        sortSubMenu.add(3, MaterialSort.ID_SORT_NAME, Menu.NONE, getString(R.string.sort_by_name))
+        sortSubMenu.add(3, MaterialSort.ID_SORT_TIMESTAMP, Menu.NONE, getString(R.string.sort_by_timestamp))
         val sortUp = AppCompatResources.getDrawable(this, R.drawable.ic_sort_up)
         val sortDown = AppCompatResources.getDrawable(this, R.drawable.ic_sort_down)
-        popupMenu.menu.findItem(sortId).icon = if (sortIsIncreasing) sortUp else sortDown
+        popupMenu.menu.findItem(preferencesRepository.sortId.value).icon =
+            if (preferencesRepository.sortIsIncreasing.value) sortUp else sortDown
         popupMenu.setOnMenuItemClickListener {
             when (it.itemId) {
                 ID_HIDE_COMPLETED -> {
-                    completedIsHide = !it.isChecked
-                    it.isChecked = completedIsHide
+                    preferencesRepository.setCompletedIsHide(!it.isChecked)
+                    it.isChecked = preferencesRepository.completedIsHide.value
                 }
 
-                ID_SORT_NAME, ID_SORT_DATE, ID_SORT_TIMESTAMP -> {
+                MaterialSort.ID_SORT_NAME, MaterialSort.ID_SORT_DATE, MaterialSort.ID_SORT_TIMESTAMP -> {
                     setSortIconAndID(popupMenu, it)
                 }
             }
-            updateList()
             return@setOnMenuItemClickListener true
         }
         return popupMenu
@@ -224,35 +207,59 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), ListActionListener {
      * Этот метод устанавливает правильную иконку(возрастание/убывание), а также сохраняет настройки сортировки.
      * @param popupMenu меню
      * @param item нажатый элемент меню
-     * @return возвращает true, если тип сортировки не изменился, иначе false
      */
     private fun setSortIconAndID(popupMenu: PopupMenu, item: MenuItem) {
         val sortUp = AppCompatResources.getDrawable(this, R.drawable.ic_sort_up)
-        if (sortId == item.itemId) {
+        val currentSortId = preferencesRepository.sortId.value
+        if (currentSortId == item.itemId) {
             val sortDown = AppCompatResources.getDrawable(this, R.drawable.ic_sort_down)
-            item.icon = if (sortIsIncreasing) sortDown else sortUp
-            sortIsIncreasing = !sortIsIncreasing
+            item.icon = if (preferencesRepository.sortIsIncreasing.value) sortDown else sortUp
+            preferencesRepository.setSortIsIncreasing(!preferencesRepository.sortIsIncreasing.value)
         } else {
             item.icon = sortUp
-            sortIsIncreasing = true
-            popupMenu.menu.findItem(sortId).icon = null
-            sortId = item.itemId
+            preferencesRepository.setSortIsIncreasing(true)
+            popupMenu.menu.findItem(currentSortId).icon = null
+            preferencesRepository.setSortId(item.itemId)
         }
     }
 
-    private fun updateList() {
-        val size = items.size
-        items.clear()
-        items.addAll(db.getItemsOfMaterialAdapterList(this@MainActivity))
-        val range = if (items.size > size) items.size else size
-        materialAdapter.notifyItemRangeChanged(0, range)
-        if (items.isEmpty()) {
-            findViewById<RecyclerView>(R.id.recycler_view).visibility = View.INVISIBLE
-            findViewById<TextView>(R.id.no_Materials_tv).visibility = View.VISIBLE
+    /**
+     * Подписывается на Flow списка материалов: список обновляется при изменении
+     * фильтра/сортировки, после удаления и при [onResume] через [MaterialRepository.refresh].
+     */
+    private fun observeItems() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                materialRepository.observeMaterialItems().collect { newItems ->
+                    items.clear()
+                    items.addAll(newItems)
+                    materialAdapter.notifyDataSetChanged()
+                    updateEmptyState()
+                }
+            }
         }
-        else{
-            findViewById<RecyclerView>(R.id.recycler_view).visibility = View.VISIBLE
-            findViewById<TextView>(R.id.no_Materials_tv).visibility = View.INVISIBLE
+    }
+
+    private fun updateEmptyState() {
+        if (items.isEmpty()) {
+            binding.recyclerView.visibility = View.INVISIBLE
+            binding.noMaterialsTv.visibility = View.VISIBLE
+        } else {
+            binding.recyclerView.visibility = View.VISIBLE
+            binding.noMaterialsTv.visibility = View.INVISIBLE
+        }
+    }
+
+    private fun deleteSelectedItems() {
+        val selectedItems = materialAdapter.getSelectedItems()
+        if (selectedItems.isEmpty()) return
+        lifecycleScope.launch {
+            for (item in selectedItems) {
+                materialRepository.deleteMaterial(item.id)
+                alarmScheduler.cancelAlarm(item.id)
+            }
+            materialAdapter.clearSelection()
+            isSelectionMode(false)
         }
     }
 

@@ -1,7 +1,6 @@
 package diploma.work.magnum_opus
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -12,15 +11,20 @@ import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import diploma.work.magnum_opus.RepetitionActivity.Companion.cancelAlarm
 import diploma.work.magnum_opus.adapter.RepetitionAdapter
+import diploma.work.magnum_opus.data.repository.MaterialRepository
+import diploma.work.magnum_opus.data.repository.RepetitionRepository
 import diploma.work.magnum_opus.databinding.ActivityMaterialViewBinding
-import diploma.work.magnum_opus.db.DatabaseHelper
 import diploma.work.magnum_opus.model.StudyMaterial
+import diploma.work.magnum_opus.service.AlarmScheduler
 import diploma.work.magnum_opus.ui.common.BaseActivity
 import diploma.work.magnum_opus.ui.common.pressAnimation
+import kotlinx.coroutines.launch
 
 class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
 
@@ -28,14 +32,13 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
         private const val ID_REMOVE = 1
         private const val ID_EDIT = 2
         private const val ID_SCROLL = 3
-
-        fun deleteMaterial(context: Context, id: Long) {
-            val db = DatabaseHelper(context)
-            db.deleteMaterial(id)
-            db.close()
-            cancelAlarm(context, id)
-        }
     }
+
+    private val materialRepository by lazy { MaterialRepository.getInstance(this@MaterialViewActivity) }
+    private val repetitionRepository by lazy { RepetitionRepository(this@MaterialViewActivity) }
+    private val alarmScheduler by lazy { AlarmScheduler(this@MaterialViewActivity) }
+
+    private var materialId: Long = -1L
 
     override fun createBinding(layoutInflater: LayoutInflater): ActivityMaterialViewBinding =
         ActivityMaterialViewBinding.inflate(layoutInflater)
@@ -44,35 +47,56 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val id = intent.getLongExtra("EXTRA_ID_LONG", -1L)
-        val db = DatabaseHelper(this@MaterialViewActivity)
         if (id == -1L) {
             binding.matViewTitle.text = getString(R.string.error_no_id)
             return
         }
-        val material: StudyMaterial? = db.getMaterialById(id)
-        if (material == null) {
-            binding.matViewTitle.text = getString(R.string.material_not_found)
-            Toast.makeText(this, R.string.material_not_found, Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
-        val items = db.getRepetitionsList(id)
+        materialId = id
+
         val windowInsets = ViewCompat.getRootWindowInsets(binding.main)
+        with(binding) {
+            mvBtnLeft.setOnClickListener {
+                it.pressAnimation()
+                finish()
+            }
+        }
+
+        observeMaterial(id, windowInsets)
+    }
+
+    /**
+     * Подписывается на Flow материала: при изменении материала (например, после редактирования)
+     * экран автоматически обновляется.
+     */
+    private fun observeMaterial(id: Long, windowInsets: WindowInsetsCompat?) {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                materialRepository.observeMaterial(id).collect { material ->
+                    if (material == null) {
+                        binding.matViewTitle.text = getString(R.string.material_not_found)
+                        Toast.makeText(this@MaterialViewActivity, R.string.material_not_found, Toast.LENGTH_SHORT).show()
+                        finish()
+                        return@collect
+                    }
+                    updateUi(material, windowInsets)
+                }
+            }
+        }
+    }
+
+    private suspend fun updateUi(material: StudyMaterial, windowInsets: WindowInsetsCompat?) {
+        val repetitions = repetitionRepository.getRepetitionsList(materialId)
         with(binding) {
             if (material.title.isNotBlank())
                 matViewTitle.text = material.title
             mvList.apply {
                 layoutManager = LinearLayoutManager(this@MaterialViewActivity)
-                adapter = RepetitionAdapter(items, material.content)
+                adapter = RepetitionAdapter(repetitions, material.content)
                 applyWindowInsetsToRecyclerView(mvList, windowInsets)
             }
             more.setOnClickListener {
                 it.pressAnimation()
-                showPopupMenu(more, material, mvList, id)
-            }
-            mvBtnLeft.setOnClickListener {
-                it.pressAnimation()
-                finish()
+                showPopupMenu(more, material, mvList, materialId)
             }
         }
     }
@@ -92,8 +116,11 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
         popupMenu.setOnMenuItemClickListener {
             when (it.itemId) {
                 ID_REMOVE -> {
-                    deleteMaterial(this@MaterialViewActivity, id)
-                    finish()
+                    lifecycleScope.launch {
+                        materialRepository.deleteMaterial(id)
+                        alarmScheduler.cancelAlarm(id)
+                        finish()
+                    }
                 }
 
                 ID_EDIT -> {
@@ -118,9 +145,7 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
         popupMenu.show()
     }
 
-
     private fun editMaterial(id: Long) {
-
         val intent = Intent(this@MaterialViewActivity, AdditionActivity::class.java)
         intent.putExtra("EXTRA_ID_LONG", id)
         startActivity(intent)
@@ -135,5 +160,4 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
             recyclerView.updatePadding(bottom = systemBars.bottom)
         }
     }
-
 }
