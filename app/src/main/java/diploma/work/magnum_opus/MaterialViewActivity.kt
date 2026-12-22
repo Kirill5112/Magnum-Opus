@@ -12,6 +12,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -20,10 +21,16 @@ import diploma.work.magnum_opus.adapter.RepetitionAdapter
 import diploma.work.magnum_opus.data.repository.MaterialRepository
 import diploma.work.magnum_opus.data.repository.RepetitionRepository
 import diploma.work.magnum_opus.databinding.ActivityMaterialViewBinding
-import diploma.work.magnum_opus.model.StudyMaterial
+import diploma.work.magnum_opus.item.RepetitionRow
+import diploma.work.magnum_opus.item.toRepetitionRows
 import diploma.work.magnum_opus.service.AlarmScheduler
+import diploma.work.magnum_opus.ui.common.AppSavedStateViewModelFactory
 import diploma.work.magnum_opus.ui.common.BaseActivity
 import diploma.work.magnum_opus.ui.common.pressAnimation
+import diploma.work.magnum_opus.viewmodel.MaterialViewData
+import diploma.work.magnum_opus.viewmodel.MaterialViewViewModel
+import diploma.work.magnum_opus.viewmodel.UiEvent
+import diploma.work.magnum_opus.viewmodel.UiState
 import kotlinx.coroutines.launch
 
 class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
@@ -34,11 +41,24 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
         private const val ID_SCROLL = 3
     }
 
-    private val materialRepository by lazy { MaterialRepository.getInstance(this@MaterialViewActivity) }
-    private val repetitionRepository by lazy { RepetitionRepository(this@MaterialViewActivity) }
-    private val alarmScheduler by lazy { AlarmScheduler(this@MaterialViewActivity) }
+    private val viewModel: MaterialViewViewModel by lazy {
+        val id = intent.getLongExtra(MaterialViewViewModel.KEY_MATERIAL_ID, MaterialViewViewModel.INVALID_ID)
+        ViewModelProvider(
+            this,
+            AppSavedStateViewModelFactory { handle ->
+                handle[MaterialViewViewModel.KEY_MATERIAL_ID] = id
+                MaterialViewViewModel(
+                    materialRepository = MaterialRepository.getInstance(application),
+                    repetitionRepository = RepetitionRepository(application),
+                    alarmScheduler = AlarmScheduler(application),
+                    savedStateHandle = handle
+                )
+            }
+        )[MaterialViewViewModel::class.java]
+    }
 
-    private var materialId: Long = -1L
+    private var errorShown = false
+    private lateinit var repetitionAdapter: RepetitionAdapter
 
     override fun createBinding(layoutInflater: LayoutInflater): ActivityMaterialViewBinding =
         ActivityMaterialViewBinding.inflate(layoutInflater)
@@ -46,12 +66,6 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent.getLongExtra("EXTRA_ID_LONG", -1L)
-        if (id == -1L) {
-            binding.matViewTitle.text = getString(R.string.error_no_id)
-            return
-        }
-        materialId = id
 
         val windowInsets = ViewCompat.getRootWindowInsets(binding.main)
         with(binding) {
@@ -59,86 +73,98 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
                 it.pressAnimation()
                 finish()
             }
+            more.setOnClickListener {
+                it.pressAnimation()
+                showPopupMenu(it)
+            }
+            mvList.layoutManager = LinearLayoutManager(this@MaterialViewActivity)
+            repetitionAdapter = RepetitionAdapter()
+            mvList.adapter = repetitionAdapter
         }
 
-        observeMaterial(id, windowInsets)
+        observeState(windowInsets)
+        observeEvents()
     }
 
     /**
-     * Подписывается на Flow материала: при изменении материала (например, после редактирования)
-     * экран автоматически обновляется.
+     * Подписывается на состояние экрана: при изменении материала (например, после
+     * редактирования) экран автоматически обновляется.
      */
-    private fun observeMaterial(id: Long, windowInsets: WindowInsetsCompat?) {
+    private fun observeState(windowInsets: WindowInsetsCompat?) {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                materialRepository.observeMaterial(id).collect { material ->
-                    if (material == null) {
-                        binding.matViewTitle.text = getString(R.string.material_not_found)
-                        Toast.makeText(this@MaterialViewActivity, R.string.material_not_found, Toast.LENGTH_SHORT).show()
-                        finish()
-                        return@collect
+                viewModel.state.collect { state ->
+                    when (state) {
+                        is UiState.Loading -> Unit
+                        is UiState.Error -> renderError(state.messageRes)
+                        is UiState.Content -> renderContent(state.data, windowInsets)
                     }
-                    updateUi(material, windowInsets)
                 }
             }
         }
     }
 
-    private suspend fun updateUi(material: StudyMaterial, windowInsets: WindowInsetsCompat?) {
-        val repetitions = repetitionRepository.getRepetitionsList(materialId)
-        with(binding) {
-            if (material.title.isNotBlank())
-                matViewTitle.text = material.title
-            mvList.apply {
-                layoutManager = LinearLayoutManager(this@MaterialViewActivity)
-                adapter = RepetitionAdapter(repetitions, material.content)
-                applyWindowInsetsToRecyclerView(mvList, windowInsets)
-            }
-            more.setOnClickListener {
-                it.pressAnimation()
-                showPopupMenu(more, material, mvList, materialId)
+    private fun observeEvents() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.events.collect { event ->
+                    when (event) {
+                        is UiEvent.Finish -> finish()
+                        is UiEvent.OpenEdit -> editMaterial(event.materialId)
+                        is UiEvent.Failure -> Toast.makeText(
+                            this@MaterialViewActivity,
+                            event.messageRes,
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        else -> Unit
+                    }
+                }
             }
         }
     }
 
-    private fun showPopupMenu(
-        view: View,
-        material: StudyMaterial,
-        mvList: RecyclerView,
-        id: Long
-    ) {
+    private fun renderContent(data: MaterialViewData, windowInsets: WindowInsetsCompat?) {
+        with(binding) {
+            if (data.material.title.isNotBlank())
+                matViewTitle.text = data.material.title
+            mvList.apply {
+                repetitionAdapter.submitList(
+                    data.repetitions.toRepetitionRows(data.material.content)
+                )
+                applyWindowInsetsToRecyclerView(this, windowInsets)
+            }
+        }
+    }
+
+    private fun renderError(messageRes: Int) {
+        if (errorShown) return
+        errorShown = true
+        binding.matViewTitle.text = getString(messageRes)
+        Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    private fun showPopupMenu(view: View) {
         val popupMenu = PopupMenu(view.context, view)
+        // Пункт «К таблице» нужен только если таблица повторений непустая.
+        val tablePosition = repetitionAdapter.currentList.indexOfFirst {
+            it is RepetitionRow.Item
+        }
 
         popupMenu.menu.add(0, ID_REMOVE, Menu.NONE, getString(R.string.delete))
         popupMenu.menu.add(0, ID_EDIT, Menu.NONE, getString(R.string.edit))
-        if ((mvList.adapter?.itemCount ?: 0) >= 4)
+        if (tablePosition >= 0)
             popupMenu.menu.add(0, ID_SCROLL, Menu.NONE, getString(R.string.to_table))
         popupMenu.setOnMenuItemClickListener {
             when (it.itemId) {
-                ID_REMOVE -> {
-                    lifecycleScope.launch {
-                        materialRepository.deleteMaterial(id)
-                        alarmScheduler.cancelAlarm(id)
-                        finish()
-                    }
-                }
+                ID_REMOVE -> viewModel.delete()
 
-                ID_EDIT -> {
-                    if (!material.isCompleted)
-                        editMaterial(id)
-                    else
-                        Toast.makeText(
-                            this,
-                            R.string.material_repetition_completed,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                }
+                ID_EDIT -> viewModel.onEditRequested()
 
-                ID_SCROLL -> {
-                    val count = mvList.adapter?.itemCount ?: 0
-                    if (count >= 4)
-                        mvList.smoothScrollToPosition(count - 2)
-                }
+                ID_SCROLL ->
+                    if (tablePosition >= 0)
+                        binding.mvList.smoothScrollToPosition(tablePosition)
             }
             return@setOnMenuItemClickListener true
         }
@@ -146,8 +172,8 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
     }
 
     private fun editMaterial(id: Long) {
-        val intent = Intent(this@MaterialViewActivity, AdditionActivity::class.java)
-        intent.putExtra("EXTRA_ID_LONG", id)
+        val intent = Intent(this, AdditionActivity::class.java)
+        intent.putExtra(MaterialViewViewModel.KEY_MATERIAL_ID, id)
         startActivity(intent)
     }
 

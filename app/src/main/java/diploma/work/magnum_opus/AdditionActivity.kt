@@ -1,23 +1,30 @@
 package diploma.work.magnum_opus
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import diploma.work.magnum_opus.data.repository.IntervalsRepository
 import diploma.work.magnum_opus.data.repository.MaterialRepository
 import diploma.work.magnum_opus.data.repository.RepetitionRepository
 import diploma.work.magnum_opus.databinding.ActivityAdditionBinding
 import diploma.work.magnum_opus.model.Intervals
-import diploma.work.magnum_opus.model.Repetition
-import diploma.work.magnum_opus.model.StudyMaterial
 import diploma.work.magnum_opus.service.AlarmScheduler
+import diploma.work.magnum_opus.ui.common.AppSavedStateViewModelFactory
 import diploma.work.magnum_opus.ui.common.BaseActivity
 import diploma.work.magnum_opus.ui.common.pressAnimation
+import diploma.work.magnum_opus.viewmodel.AdditionUiState
+import diploma.work.magnum_opus.viewmodel.AdditionViewModel
+import diploma.work.magnum_opus.viewmodel.UiEvent
 import kotlinx.coroutines.launch
 
 class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
@@ -25,11 +32,24 @@ class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
     /** На экране есть поле ввода — учитываем высоту клавиатуры. */
     override val imeAware: Boolean = true
 
-    private val materialRepository by lazy { MaterialRepository.getInstance(this@AdditionActivity) }
-    private val intervalsRepository by lazy { IntervalsRepository(this@AdditionActivity) }
-    private val repetitionRepository by lazy { RepetitionRepository(this@AdditionActivity) }
-    private val alarmScheduler by lazy { AlarmScheduler(this@AdditionActivity) }
-    private var isSaving = false
+    private val viewModel: AdditionViewModel by lazy {
+        val idEdit = intent.getLongExtra(AdditionViewModel.KEY_MATERIAL_ID, AdditionViewModel.INVALID_ID)
+        ViewModelProvider(
+            this,
+            AppSavedStateViewModelFactory { handle ->
+                handle[AdditionViewModel.KEY_MATERIAL_ID] = idEdit
+                AdditionViewModel(
+                    materialRepository = MaterialRepository.getInstance(application),
+                    intervalsRepository = IntervalsRepository(application),
+                    repetitionRepository = RepetitionRepository(application),
+                    alarmScheduler = AlarmScheduler(application),
+                    savedStateHandle = handle
+                )
+            }
+        )[AdditionViewModel::class.java]
+    }
+
+    private var intervalsAdapter: ArrayAdapter<Intervals>? = null
 
     override fun createBinding(layoutInflater: LayoutInflater): ActivityAdditionBinding =
         ActivityAdditionBinding.inflate(layoutInflater)
@@ -37,140 +57,114 @@ class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val idEdit = intent.getLongExtra("EXTRA_ID_LONG", -1L)
-        binding.addBtnLeft.setOnClickListener {
-            finish()
+        binding.addBtnLeft.setOnClickListener { finish() }
+
+        binding.additionTitle.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                viewModel.onTitleChange(s?.toString().orEmpty())
+            }
+        })
+        binding.multiLineEditText.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                viewModel.onContentChange(s?.toString().orEmpty())
+            }
+        })
+        binding.addSpin.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>,
+                view: View?,
+                position: Int,
+                id: Long
+            ) {
+                val selected = parent.getItemAtPosition(position) as? Intervals ?: return
+                viewModel.onIntervalsSelected(selected.id)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>) = Unit
+        }
+        binding.btnAdd.setOnClickListener {
+            it.pressAnimation()
+            viewModel.save()
         }
 
+        observeState()
+        observeEvents()
+    }
+
+    private fun observeState() {
         lifecycleScope.launch {
-            val materialEdit: StudyMaterial? = if (idEdit != -1L)
-                materialRepository.getMaterialById(idEdit)
-            else
-                null
-            val listIntervals = intervalsRepository.getIntervalsList()
-            var intervalsId = 1L
-            with(binding) {
-                val spinAdapter = ArrayAdapter(
-                    this@AdditionActivity,
-                    android.R.layout.simple_spinner_item,
-                    listIntervals
-                ).also {
-                    it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-                }
-                addSpin.apply {
-                    adapter = spinAdapter
-                    onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                        override fun onItemSelected(
-                            parent: AdapterView<*>,
-                            view: View?,
-                            position: Int,
-                            id: Long
-                        ) {
-                            val selectedItem = parent.getItemAtPosition(position) as Intervals
-                            intervalsId = selectedItem.id
-                        }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { state -> render(state) }
+            }
+        }
+    }
 
-                        override fun onNothingSelected(parent: AdapterView<*>) {
-
-                        }
-                    }
-                }
-                if (materialEdit != null) {
-                    additionTitle.setText(materialEdit.title)
-                    addTitle.setText(R.string.edit_material_title)
-                    multiLineEditText.setText(materialEdit.content)
-                    addSpin.setSelection(
-                        listIntervals.indexOfFirst { i -> i.id == materialEdit.intervalsId }
-                    )
-                    btnAdd.setImageDrawable(
-                        AppCompatResources.getDrawable(
+    private fun observeEvents() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.events.collect { event ->
+                    when (event) {
+                        is UiEvent.Finish -> finish()
+                        is UiEvent.Failure -> Toast.makeText(
                             this@AdditionActivity,
-                            R.drawable.ic_confirmation
-                        )
-                    )
-                } else
-                    btnAdd.setImageDrawable(
-                        AppCompatResources.getDrawable(
-                            this@AdditionActivity,
-                            R.drawable.ic_add
-                        )
-                    )
+                            event.messageRes,
+                            Toast.LENGTH_SHORT
+                        ).show()
 
-                btnAdd.setOnClickListener {
-                    if (isSaving) return@setOnClickListener
-                    isSaving = true
-                    it.pressAnimation()
-                    val material = StudyMaterial(
-                        id = materialEdit?.id,
-                        intervalsId = intervalsId,
-                        title = additionTitle.text.toString(),
-                        content = multiLineEditText.text.toString(),
-                        createdAt = System.currentTimeMillis(),
-                        isCompleted = materialEdit?.isCompleted ?: false
-                    )
-                    if (materialEdit == null) {
-                        saveNewMaterial(material)
-                    } else {
-                        updateExistingMaterial(material)
+                        else -> Unit
                     }
                 }
             }
         }
     }
 
-    private fun saveNewMaterial(material: StudyMaterial) {
-        lifecycleScope.launch {
-            try {
-                val id = materialRepository.saveMaterial(material)
-                if (id == null) {
-                    Toast.makeText(
-                        this@AdditionActivity,
-                        R.string.material_save_failed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@launch
-                }
-                val delay = intervalsRepository.getIntervalDelay(material.intervalsId, 1)
-                if (delay == null) {
-                    Toast.makeText(
-                        this@AdditionActivity,
-                        R.string.first_delay_missing,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@launch
-                }
-                val delayInMillis = delay * 60 * 1000
-                val triggerTime = System.currentTimeMillis() + delayInMillis
-                val repetition = Repetition(
-                    materialId = id,
-                    number = 1,
-                    timestamp = triggerTime,
-                    valuation = -1
+    private fun render(state: AdditionUiState) {
+        with(binding) {
+            // Поля ввода не перетираем, если пользователь уже печатает.
+            if (additionTitle.text.toString() != state.title) {
+                additionTitle.setText(state.title)
+            }
+            if (multiLineEditText.text.toString() != state.content) {
+                multiLineEditText.setText(state.content)
+            }
+            if (state.isEditMode) {
+                addTitle.setText(R.string.edit_material_title)
+                btnAdd.setImageDrawable(
+                    AppCompatResources.getDrawable(this@AdditionActivity, R.drawable.ic_confirmation)
                 )
-                if (repetitionRepository.saveRepetition(repetition) == null) {
-                    Toast.makeText(
-                        this@AdditionActivity,
-                        R.string.first_repetition_create_failed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    alarmScheduler.setAlarm(id, triggerTime)
-                }
-                finish()
-            } finally {
-                isSaving = false
+            } else {
+                addTitle.setText(R.string.addition_title)
+                btnAdd.setImageDrawable(
+                    AppCompatResources.getDrawable(this@AdditionActivity, R.drawable.ic_add)
+                )
             }
+            btnAdd.isEnabled = !state.isSaving
+            renderIntervals(state)
         }
     }
 
-    private fun updateExistingMaterial(material: StudyMaterial) {
-        lifecycleScope.launch {
-            try {
-                materialRepository.updateMaterial(material)
-                finish()
-            } finally {
-                isSaving = false
-            }
+    private fun renderIntervals(state: AdditionUiState) {
+        val adapter = intervalsAdapter ?: ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            state.intervals
+        ).also {
+            it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            binding.addSpin.adapter = it
+            intervalsAdapter = it
+        }
+        if (adapter.count != state.intervals.size) {
+            adapter.clear()
+            adapter.addAll(state.intervals)
+            adapter.notifyDataSetChanged()
+        }
+        val selectedIndex = state.intervals.indexOfFirst { it.id == state.selectedIntervalsId }
+        if (selectedIndex >= 0 && binding.addSpin.selectedItemPosition != selectedIndex) {
+            binding.addSpin.setSelection(selectedIndex)
         }
     }
 }

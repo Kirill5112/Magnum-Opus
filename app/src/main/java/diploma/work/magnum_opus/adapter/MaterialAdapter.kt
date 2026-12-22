@@ -1,7 +1,6 @@
 package diploma.work.magnum_opus.adapter
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Color
 import android.os.CountDownTimer
 import android.view.LayoutInflater
@@ -10,29 +9,30 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import diploma.work.magnum_opus.MaterialViewActivity
 import diploma.work.magnum_opus.R
-import diploma.work.magnum_opus.RepetitionActivity
-import diploma.work.magnum_opus.ui.common.pressAnimation
 import diploma.work.magnum_opus.item.ItemOfMaterialAdapter
+import diploma.work.magnum_opus.item.MaterialRow
+import diploma.work.magnum_opus.ui.common.pressAnimation
 import java.util.Calendar
 import java.util.Locale
 
-
-interface ListActionListener {
-    fun isSelectionMode(isSelectionMode: Boolean)
-    fun changeCounter(count: Int)
-}
-
+/**
+ * Адаптер списка материалов.
+ *
+ * Состояние (список и выделенные id) приходит снаружи из ViewModel,
+ * адаптер только отображает его и сообщает о нажатиях через колбэки.
+ */
 class MaterialAdapter(
-    private val items: List<ItemOfMaterialAdapter>,
-    private val listener: ListActionListener
-) :
-    RecyclerView.Adapter<MaterialAdapter.ViewHolder>() {
-
-    private val selectedItems: MutableSet<Int> = mutableSetOf()
-    private var isSelectionMode = false
+    /** Нажатие на элемент: открыть материал либо переключить выбор. */
+    private val onItemClick: (ItemOfMaterialAdapter) -> Unit = {},
+    /** Нажатие на кнопку повторения: открыть повторение либо переключить выбор. */
+    private val onRepeatClick: (ItemOfMaterialAdapter) -> Unit = {},
+    /** Долгое нажатие: переключить выбор. */
+    private val onItemLongClick: (ItemOfMaterialAdapter) -> Unit = {}
+) : ListAdapter<MaterialRow, MaterialAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val textView: TextView = view.findViewById(R.id.itemTextView)
@@ -63,27 +63,15 @@ class MaterialAdapter(
         return ViewHolder(view)
     }
 
-    private fun selectionMode(position: Int) {
-        if (selectedItems.contains(position)) {
-            selectedItems.remove(position)
-            listener.changeCounter(selectedItems.size)
-            if (selectedItems.isEmpty()) {
-                isSelectionMode = false
-                listener.isSelectionMode(false)
-            }
-        } else {
-            selectedItems.add(position)
-            listener.changeCounter(selectedItems.size)
-            if (!isSelectionMode) {
-                isSelectionMode = true
-                listener.isSelectionMode(true)
-            }
-        }
+    /** Передаёт в адаптер список материалов и набор выделенных id. */
+    fun submit(items: List<ItemOfMaterialAdapter>, selectedIds: Set<Long>) {
+        submitList(items.map { MaterialRow(it, it.id in selectedIds) })
     }
 
     override fun onBindViewHolder(viewHolder: ViewHolder, position: Int) {
         viewHolder.cancelTimer()
-        val item = items[position]
+        val row = getItem(position)
+        val item = row.item
         viewHolder.timestamp = item.timestamp
         val trigger = item.timestamp - System.currentTimeMillis()
         toggleVisibilityBtn(trigger <= 0, viewHolder)
@@ -95,52 +83,32 @@ class MaterialAdapter(
                 timerTV.text = itemView.context.getString(R.string.completed)
             }
             itemView.apply {
-                isSelected = selectedItems.contains(position)
-                setBackgroundColor(
-                    if (selectedItems.contains(position)) Color.LTGRAY else Color.WHITE
-                )
-                if (item.title.isNotBlank())
+                isSelected = row.isSelected
+                setBackgroundColor(if (row.isSelected) Color.LTGRAY else Color.WHITE)
+                if (item.title.isNotBlank()) {
+                    // Цвет сбрасывается: ViewHolder переиспользуется строками без заголовка.
+                    textView.setTextColor(ContextCompat.getColor(context, R.color.black))
                     textView.text = item.title
-                else{
+                } else {
                     textView.setTextColor(ContextCompat.getColor(context, R.color.secondText))
                     textView.text = context.getString(R.string.no_title)
                 }
-                setOnClickListener {
-                    if (isSelectionMode) {
-                        selectionMode(position)
-                        notifyItemChanged(position)
-                    } else {
-                        val intent = Intent(context, MaterialViewActivity::class.java)
-                        intent.putExtra("EXTRA_ID_LONG", item.id)
-                        context.startActivity(intent)
-                    }
-                }
+                setOnClickListener { onItemClick(item) }
                 setOnLongClickListener {
-                    selectionMode(position)
-                    notifyItemChanged(position)
+                    onItemLongClick(item)
                     true
                 }
                 btnRep.setOnClickListener {
-                    if (isSelectionMode) {
-                        selectionMode(position)
-                        notifyItemChanged(position)
-                    } else {
-                        it.pressAnimation()
-                        val intent = Intent(context, RepetitionActivity::class.java)
-                        intent.putExtra("EXTRA_ID_LONG", item.id)
-                        context.startActivity(intent)
-                    }
+                    it.pressAnimation()
+                    onRepeatClick(item)
                 }
                 btnRep.setOnLongClickListener {
-                    selectionMode(position)
-                    notifyItemChanged(position)
+                    onItemLongClick(item)
                     true
                 }
             }
         }
     }
-
-    override fun getItemCount() = items.size
 
     override fun onViewRecycled(holder: ViewHolder) {
         super.onViewRecycled(holder)
@@ -152,16 +120,6 @@ class MaterialAdapter(
         val trigger = holder.timestamp - System.currentTimeMillis()
         if (trigger > 0 && holder.timer == null)
             startCountDownTimer(holder, trigger)
-    }
-
-    fun getSelectedItems(): List<ItemOfMaterialAdapter> {
-        return items.filterIndexed { index, _ -> selectedItems.contains(index) }
-    }
-
-    fun clearSelection() {
-        selectedItems.clear()
-        isSelectionMode = false
-        notifyItemRangeChanged(0, itemCount)
     }
 
     private fun startCountDownTimer(viewHolder: ViewHolder, timeMillis: Long) {
@@ -213,4 +171,13 @@ class MaterialAdapter(
         }
     }
 
+    companion object {
+        private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<MaterialRow>() {
+            override fun areItemsTheSame(oldItem: MaterialRow, newItem: MaterialRow): Boolean =
+                oldItem.item.id == newItem.item.id
+
+            override fun areContentsTheSame(oldItem: MaterialRow, newItem: MaterialRow): Boolean =
+                oldItem == newItem
+        }
+    }
 }

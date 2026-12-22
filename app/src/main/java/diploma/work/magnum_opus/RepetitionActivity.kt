@@ -7,172 +7,144 @@ import android.widget.SeekBar
 import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import diploma.work.magnum_opus.data.repository.IntervalsRepository
 import diploma.work.magnum_opus.data.repository.MaterialRepository
 import diploma.work.magnum_opus.data.repository.RepetitionRepository
 import diploma.work.magnum_opus.databinding.ActivityRepetitionBinding
-import diploma.work.magnum_opus.model.Repetition
-import diploma.work.magnum_opus.model.StudyMaterial
 import diploma.work.magnum_opus.service.AlarmScheduler
+import diploma.work.magnum_opus.ui.common.AppSavedStateViewModelFactory
 import diploma.work.magnum_opus.ui.common.BaseActivity
 import diploma.work.magnum_opus.ui.common.pressAnimation
+import diploma.work.magnum_opus.viewmodel.RepetitionData
+import diploma.work.magnum_opus.viewmodel.RepetitionViewModel
+import diploma.work.magnum_opus.viewmodel.UiEvent
+import diploma.work.magnum_opus.viewmodel.UiState
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
 
-    private val materialRepository by lazy { MaterialRepository.getInstance(this@RepetitionActivity) }
-    private val intervalsRepository by lazy { IntervalsRepository(this@RepetitionActivity) }
-    private val repetitionRepository by lazy { RepetitionRepository(this@RepetitionActivity) }
-    private val alarmScheduler by lazy { AlarmScheduler(this@RepetitionActivity) }
-
-    private var isHide = true
-    private var isCompleting = false
+    private val viewModel: RepetitionViewModel by lazy {
+        val id = intent.getLongExtra(RepetitionViewModel.KEY_MATERIAL_ID, RepetitionViewModel.INVALID_ID)
+        ViewModelProvider(
+            this,
+            AppSavedStateViewModelFactory { handle ->
+                handle[RepetitionViewModel.KEY_MATERIAL_ID] = id
+                RepetitionViewModel(
+                    materialRepository = MaterialRepository.getInstance(application),
+                    intervalsRepository = IntervalsRepository(application),
+                    repetitionRepository = RepetitionRepository(application),
+                    alarmScheduler = AlarmScheduler(application),
+                    savedStateHandle = handle
+                )
+            }
+        )[RepetitionViewModel::class.java]
+    }
 
     override fun createBinding(layoutInflater: LayoutInflater): ActivityRepetitionBinding =
         ActivityRepetitionBinding.inflate(layoutInflater)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent.getLongExtra("EXTRA_ID_LONG", -1L)
-        val notificationManager = NotificationManagerCompat.from(this@RepetitionActivity)
-        val code = (id % Int.MAX_VALUE).toInt()
-        if (id == -1L) {
-            Toast.makeText(this, R.string.error_no_id, Toast.LENGTH_SHORT).show()
-            finish()
-            return
+
+        // Уведомление о повторении больше не нужно — экран открыт.
+        val id = intent.getLongExtra(RepetitionViewModel.KEY_MATERIAL_ID, RepetitionViewModel.INVALID_ID)
+        if (id != RepetitionViewModel.INVALID_ID) {
+            NotificationManagerCompat.from(this).cancel((id % Int.MAX_VALUE).toInt())
         }
-        notificationManager.cancel(code)
 
+        with(binding) {
+            repShowHide.setOnClickListener {
+                it.pressAnimation()
+                viewModel.toggleHide()
+            }
+            repSb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    viewModel.setValuation(progress)
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+            repBtnEnd.setOnClickListener {
+                it.pressAnimation()
+                viewModel.complete()
+            }
+            repBtnLeft.setOnClickListener {
+                it.pressAnimation()
+                finish()
+            }
+        }
+
+        observeState()
+        observeEvents()
+    }
+
+    private fun observeState() {
         lifecycleScope.launch {
-            val material = materialRepository.getMaterialById(id)
-            if (material == null) {
-                Toast.makeText(this@RepetitionActivity, R.string.material_not_found, Toast.LENGTH_SHORT).show()
-                finish()
-                return@launch
-            }
-            if (material.isCompleted) {
-                Toast.makeText(this@RepetitionActivity, R.string.repetition_already_completed, Toast.LENGTH_SHORT)
-                    .show()
-                finish()
-                return@launch
-            }
-            with(binding) {
-                repTitle.text = material.title
-                repMultiLineTextView.text = material.content
-                val text = getString(R.string.repetition_hint, material.title)
-                repHt.text = text
-                repShowHide.setOnClickListener {
-                    it.pressAnimation()
-                    isHide = isHide.not()
-                    val src = if (isHide) R.drawable.ic_eye_crossed else R.drawable.ic_eye
-                    repShowHide.setImageDrawable(
-                        AppCompatResources.getDrawable(
-                            this@RepetitionActivity,
-                            src
-                        )
-                    )
-                    if (isHide) {
-                        repContent.visibility = View.INVISIBLE
-                        rephintT.visibility = View.VISIBLE
-                    } else {
-                        repContent.visibility = View.VISIBLE
-                        rephintT.visibility = View.INVISIBLE
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { state ->
+                    when (state) {
+                        is UiState.Loading -> Unit
+                        is UiState.Error -> renderError(state.messageRes)
+                        is UiState.Content -> renderContent(state.data)
                     }
-                }
-                repSb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(
-                        seekBar: SeekBar?,
-                        progress: Int,
-                        fromUser: Boolean
-                    ) {
-                        repSbTv.text = "$progress"
-                    }
-
-                    override fun onStartTrackingTouch(seekBar: SeekBar?) {
-
-                    }
-
-                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
-
-                    }
-                })
-                repBtnEnd.setOnClickListener {
-                    it.pressAnimation()
-                    notificationManager.cancel(code)
-                    completeRepetition(material, id, repSb.progress)
-                }
-                repBtnLeft.setOnClickListener {
-                    it.pressAnimation()
-                    notificationManager.cancel(code)
-                    finish()
                 }
             }
         }
     }
 
-    /**
-     * Записывает оценку повторения и создаёт следующее повторение,
-     * либо помечает материал завершённым.
-     */
-    private fun completeRepetition(material: StudyMaterial, id: Long, valuation: Int) {
-        if (isCompleting) return
-        isCompleting = true
+    private fun observeEvents() {
         lifecycleScope.launch {
-            val repetition = repetitionRepository.getLastRepetition(id)
-            if (repetition == null) {
-                Toast.makeText(
-                    this@RepetitionActivity,
-                    R.string.repetition_not_found,
-                    Toast.LENGTH_SHORT
-                ).show()
-                isCompleting = false
-                return@launch
-            }
-            repetition.timestamp = System.currentTimeMillis()
-            repetition.valuation = valuation
-            repetitionRepository.updateRepetition(repetition)
-            val quantity = intervalsRepository.getQuantity(material.intervalsId)
-            if (repetition.number >= quantity) {
-                Toast.makeText(
-                    this@RepetitionActivity,
-                    R.string.last_repetition_completed,
-                    Toast.LENGTH_SHORT
-                ).show()
-                material.isCompleted = true
-                materialRepository.updateMaterial(material)
-                finish()
-            } else {
-                val delay = intervalsRepository.getIntervalDelay(material.intervalsId, repetition.number + 1)
-                if (delay == null) {
-                    Toast.makeText(
-                        this@RepetitionActivity,
-                        R.string.next_delay_missing,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    isCompleting = false
-                    return@launch
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.events.collect { event ->
+                    when (event) {
+                        is UiEvent.Finish -> finish()
+                        is UiEvent.Success -> Toast.makeText(
+                            this@RepetitionActivity,
+                            event.messageRes,
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        is UiEvent.Failure -> Toast.makeText(
+                            this@RepetitionActivity,
+                            event.messageRes,
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        else -> Unit
+                    }
                 }
-                val delayInMillis = delay * 60 * 1000
-                val triggerTime = System.currentTimeMillis() + delayInMillis
-                val newRepetition = Repetition(
-                    materialId = repetition.materialId,
-                    number = repetition.number + 1,
-                    timestamp = triggerTime,
-                    valuation = -1
-                )
-                if (repetitionRepository.saveRepetition(newRepetition) == null) {
-                    Toast.makeText(
-                        this@RepetitionActivity,
-                        R.string.next_repetition_schedule_failed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    alarmScheduler.setAlarm(newRepetition.materialId, triggerTime)
-                }
-                finish()
             }
-            isCompleting = false
+        }
+    }
+
+    private var errorShown = false
+
+    private fun renderError(messageRes: Int) {
+        if (errorShown) return
+        errorShown = true
+        Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    private fun renderContent(data: RepetitionData) {
+        with(binding) {
+            repTitle.text = data.material.title
+            repMultiLineTextView.text = data.material.content
+            repHt.text = getString(R.string.repetition_hint, data.material.title)
+            repSbTv.text = String.format(Locale.getDefault(), "%d", data.valuation)
+            repBtnEnd.isEnabled = !data.isCompleting
+            val src = if (data.isHide) R.drawable.ic_eye_crossed else R.drawable.ic_eye
+            repShowHide.setImageDrawable(
+                AppCompatResources.getDrawable(this@RepetitionActivity, src)
+            )
+            repContent.visibility = if (data.isHide) View.INVISIBLE else View.VISIBLE
+            rephintT.visibility = if (data.isHide) View.VISIBLE else View.INVISIBLE
         }
     }
 }

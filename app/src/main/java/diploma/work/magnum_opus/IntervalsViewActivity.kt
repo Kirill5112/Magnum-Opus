@@ -3,24 +3,42 @@ package diploma.work.magnum_opus
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.widget.Toast
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
-import diploma.work.magnum_opus.adapter.InterActionListener
 import diploma.work.magnum_opus.adapter.InterAdapter
 import diploma.work.magnum_opus.data.repository.IntervalsRepository
 import diploma.work.magnum_opus.databinding.ActivityIntervalsViewBinding
+import diploma.work.magnum_opus.ui.common.AppSavedStateViewModelFactory
 import diploma.work.magnum_opus.ui.common.BaseActivity
 import diploma.work.magnum_opus.ui.common.pressAnimation
+import diploma.work.magnum_opus.viewmodel.IntervalsViewData
+import diploma.work.magnum_opus.viewmodel.IntervalsViewViewModel
+import diploma.work.magnum_opus.viewmodel.IntervalsViewModel
+import diploma.work.magnum_opus.viewmodel.UiState
 import kotlinx.coroutines.launch
-import kotlin.properties.Delegates
 
-class IntervalsViewActivity : BaseActivity<ActivityIntervalsViewBinding>(), InterActionListener {
-    private val intervalsRepository by lazy { IntervalsRepository(this@IntervalsViewActivity) }
-    private var id by Delegates.notNull<Long>()
-    private lateinit var delays: MutableList<Long>
+class IntervalsViewActivity : BaseActivity<ActivityIntervalsViewBinding>() {
+
+    private val viewModel: IntervalsViewViewModel by lazy {
+        val intervalsId =
+            intent.getLongExtra(IntervalsViewModel.KEY_INTERVALS_ID, IntervalsViewViewModel.INVALID_ID)
+        ViewModelProvider(
+            this,
+            AppSavedStateViewModelFactory { handle ->
+                handle[IntervalsViewModel.KEY_INTERVALS_ID] = intervalsId
+                IntervalsViewViewModel(
+                    intervalsRepository = IntervalsRepository(application),
+                    savedStateHandle = handle
+                )
+            }
+        )[IntervalsViewViewModel::class.java]
+    }
+
     private lateinit var interAdapter: InterAdapter
-    private val text
-        get() = binding.interViewCount
+    private var errorShown = false
 
     /** На экране есть редактируемые поля — учитываем высоту клавиатуры. */
     override val imeAware: Boolean = true
@@ -31,57 +49,56 @@ class IntervalsViewActivity : BaseActivity<ActivityIntervalsViewBinding>(), Inte
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val intervalsId = intent.getLongExtra("EXTRA_INTERVALS_ID_LONG", -1L)
-        if (intervalsId == -1L) {
-            Toast.makeText(this, R.string.error_no_id, Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
-        id = intervalsId
-        lifecycleScope.launch {
-            val intervals = intervalsRepository.getIntervalsObject(id)
-            if (intervals == null) {
-                Toast.makeText(this@IntervalsViewActivity, R.string.intervals_not_found, Toast.LENGTH_SHORT).show()
-                finish()
-                return@launch
+        interAdapter = InterAdapter(
+            onDelete = { number -> viewModel.deleteInter(number) },
+            onSave = { number, delay -> viewModel.saveInter(number, delay) }
+        )
+        with(binding) {
+            interList.apply {
+                layoutManager = LinearLayoutManager(this@IntervalsViewActivity)
+                adapter = interAdapter
             }
-            delays = intervalsRepository.getDelayList(id)
-            interAdapter = InterAdapter(delays, this@IntervalsViewActivity)
-            with(binding) {
-                intervalsViewTitle.text = intervals.title
-                interViewCount.text = getDeclinationText(intervals.quantity)
-                interList.apply {
-                    layoutManager = LinearLayoutManager(this@IntervalsViewActivity)
-                    adapter = interAdapter
-                }
-                intervalsViewBtnLeft.setOnClickListener {
-                    it.pressAnimation()
-                    finish()
-                }
-                interViewBtnNew.setOnClickListener {
-                    it.pressAnimation()
-                    addDelay()
-                }
-                interViewNew.setOnClickListener {
-                    addDelay()
-                }
-                intervalsViewInfo.setOnClickListener {
-                    it.pressAnimation()
+            intervalsViewBtnLeft.setOnClickListener {
+                it.pressAnimation()
+                finish()
+            }
+            interViewBtnNew.setOnClickListener {
+                it.pressAnimation()
+                viewModel.addDelay()
+            }
+            interViewNew.setOnClickListener { viewModel.addDelay() }
+            intervalsViewInfo.setOnClickListener { it.pressAnimation() }
+        }
+
+        observeState()
+    }
+
+    private fun observeState() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { state ->
+                    when (state) {
+                        is UiState.Loading -> Unit
+                        is UiState.Error -> renderError(state.messageRes)
+                        is UiState.Content -> renderContent(state.data)
+                    }
                 }
             }
         }
     }
 
-    private fun addDelay() {
-        delays.add(30L)
-        interAdapter.apply {
-            notifyItemInserted(delays.size - 1)
-            notifyItemChanged(delays.size - 2)
-        }
-        text.text = getDeclinationText(delays.size)
-        val number = delays.size
-        lifecycleScope.launch {
-            intervalsRepository.saveInter(id, number, 30L)
+    private fun renderError(messageRes: Int) {
+        if (errorShown) return
+        errorShown = true
+        Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
+        finish()
+    }
+
+    private fun renderContent(data: IntervalsViewData) {
+        with(binding) {
+            intervalsViewTitle.text = data.intervals.title
+            interViewCount.text = getDeclinationText(data.delays.size)
+            interAdapter.submit(data.delays)
         }
     }
 
@@ -95,26 +112,6 @@ class IntervalsViewActivity : BaseActivity<ActivityIntervalsViewBinding>(), Inte
             count > 20 && count % 10 in 2..4 -> "$count интервала"
             (count > 20 && count % 10 in 5..9) || count % 10 == 0 -> "$count интервалов"
             else -> "ошибка"
-        }
-    }
-
-    override fun deleteInter(number: Int) {
-        delays.removeAt(number - 1)
-        interAdapter.apply {
-            notifyItemRemoved(number - 1)
-            notifyItemChanged(number - 2)
-        }
-        text.text = getDeclinationText(delays.size)
-        lifecycleScope.launch {
-            intervalsRepository.deleteIntervalDelay(id, number)
-        }
-    }
-
-    override fun saveInter(number: Int, delay: Long) {
-        delays[number - 1] = delay
-        interAdapter.notifyItemChanged(number - 1)
-        lifecycleScope.launch {
-            intervalsRepository.saveInter(id, number, delay)
         }
     }
 }

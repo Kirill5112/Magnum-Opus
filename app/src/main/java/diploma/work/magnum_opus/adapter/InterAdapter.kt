@@ -19,21 +19,28 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import diploma.work.magnum_opus.R
+import diploma.work.magnum_opus.item.InterRow
 import diploma.work.magnum_opus.ui.common.pressAnimation
-import androidx.core.view.isVisible
 
-interface InterActionListener {
-    fun deleteInter(number: Int)
-    fun saveInter(number: Int, delay: Long)
-}
-
+/**
+ * Адаптер строк задержек набора интервалов.
+ *
+ * Список задержек приходит снаружи из ViewModel, адаптер сообщает
+ * об удалении и сохранении через колбэки. Номер строки берётся из модели,
+ * поэтому он не зависит от позиции и переиспользования ViewHolder.
+ */
 class InterAdapter(
-    private val items: List<Long>,
-    private val listener: InterActionListener
-) :
-    RecyclerView.Adapter<InterAdapter.ViewHolder>() {
+    /** Удаление задержки с указанным номером. */
+    private val onDelete: (Int) -> Unit,
+    /** Сохранение задержки (в минутах) для указанной строки. */
+    private val onSave: (Int, Long) -> Unit
+) : ListAdapter<InterRow, InterAdapter.ViewHolder>(DIFF_CALLBACK) {
+
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val text: TextView = view.findViewById(R.id.inter_item_text)
         val editBtn: ImageButton = view.findViewById(R.id.inter_item_edit)
@@ -47,8 +54,10 @@ class InterAdapter(
         val time: ImageView = view.findViewById(R.id.inter_item_time)
     }
 
-    private var measureUnit = "Минута"
-    private var isEditMode = false
+    /** Передаёт в адаптер список задержек в минутах. */
+    fun submit(delays: List<Long>) {
+        submitList(delays.mapIndexed { index, delay -> InterRow(index + 1, delay) })
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -58,7 +67,8 @@ class InterAdapter(
 
     @SuppressLint("SetTextI18n")
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = items[position]
+        val row = getItem(position)
+        val item = row.delay
 
         holder.apply {
             text.text = getDeclinationText(item)
@@ -73,12 +83,10 @@ class InterAdapter(
                 0
             deleteBtn.setOnClickListener {
                 it.pressAnimation()
-                listener.deleteInter(bindingAdapterPosition + 1)
+                onDelete(row.number)
             }
-            if (position != items.size - 1 || position == 0)
-                deleteBtn.visibility = View.GONE
-            else
-                deleteBtn.visibility = View.VISIBLE
+            // Кнопка удаления есть только у последней задержки (и не скрывается у единственной).
+            deleteBtn.isVisible = itemCount > 1 && row.number == itemCount
             editBtn.setOnClickListener {
                 if (!isEditMode) {
                     isEditMode = true
@@ -155,7 +163,7 @@ class InterAdapter(
                         }
                     val delay = number.text.toString().toLongOrNull()?.times(multiplayer)
                     if (delay != null)
-                        listener.saveInter(bindingAdapterPosition + 1, delay)
+                        onSave(row.number, delay)
                     invertVisibility(holder)
                     isEditMode = false
                 }
@@ -163,7 +171,8 @@ class InterAdapter(
         }
     }
 
-    override fun getItemCount() = items.size
+    private var measureUnit = "Минута"
+    private var isEditMode = false
 
     private fun getDeclinationText(count: Long): String {
         if (count == 0L)
@@ -210,6 +219,16 @@ class InterAdapter(
                 normal.visibility = View.VISIBLE
                 alt.visibility = View.GONE
             }
+        }
+    }
+
+    companion object {
+        private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<InterRow>() {
+            override fun areItemsTheSame(oldItem: InterRow, newItem: InterRow): Boolean =
+                oldItem.number == newItem.number
+
+            override fun areContentsTheSame(oldItem: InterRow, newItem: InterRow): Boolean =
+                oldItem == newItem
         }
     }
 }

@@ -28,6 +28,9 @@
     <!-- Материалы -->
     <string name="material_not_found">Материал не найден</string>
     <string name="material_save_failed">Не удалось сохранить материал</string>
+    <string name="material_delete_failed">Не удалось удалить материал</string>
+    <string name="material_update_failed">Не удалось обновить материал</string>
+    <string name="unknown_error">Произошла ошибка</string>
     <string name="material_repetition_completed">Повторение материала уже завершено</string>
     <string name="no_materials">Нет ни одного материала</string>
     <string name="no_title">нет названия</string>

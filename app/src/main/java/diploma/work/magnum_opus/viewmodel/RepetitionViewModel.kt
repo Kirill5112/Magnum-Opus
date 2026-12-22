@@ -1,0 +1,145 @@
+package diploma.work.magnum_opus.viewmodel
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import diploma.work.magnum_opus.R
+import diploma.work.magnum_opus.data.repository.IntervalsRepository
+import diploma.work.magnum_opus.data.repository.MaterialRepository
+import diploma.work.magnum_opus.data.repository.RepetitionRepository
+import diploma.work.magnum_opus.model.Repetition
+import diploma.work.magnum_opus.model.StudyMaterial
+import diploma.work.magnum_opus.service.AlarmScheduler
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Данные экрана повторения.
+ */
+data class RepetitionData(
+    val material: StudyMaterial,
+    /** Текущая оценка, выставленная пользователем (0–10). */
+    val valuation: Int = 0,
+    /** Скрыт ли контент материала. */
+    val isHide: Boolean = true,
+    /** Идёт сохранение оценки — защита от повторного нажатия. */
+    val isCompleting: Boolean = false
+)
+
+/**
+ * ViewModel экрана повторения: хранит состояние скрытия контента, оценку
+ * и процесс сохранения результата повторения.
+ */
+class RepetitionViewModel(
+    private val materialRepository: MaterialRepository,
+    private val intervalsRepository: IntervalsRepository,
+    private val repetitionRepository: RepetitionRepository,
+    private val alarmScheduler: AlarmScheduler,
+    savedStateHandle: SavedStateHandle
+) : ViewModel() {
+
+    private val materialId: Long = savedStateHandle.get<Long>(KEY_MATERIAL_ID) ?: INVALID_ID
+
+    private val _state = MutableStateFlow<UiState<RepetitionData>>(UiState.Loading)
+    val state: StateFlow<UiState<RepetitionData>> = _state.asStateFlow()
+
+    private val _events = Channel<UiEvent>(Channel.BUFFERED)
+    val events: Flow<UiEvent> = _events.receiveAsFlow()
+
+    init {
+        load()
+    }
+
+    private fun load() {
+        viewModelScope.launch {
+            _state.value = if (materialId == INVALID_ID) {
+                UiState.Error(R.string.error_no_id)
+            } else {
+                val material = materialRepository.getMaterialById(materialId)
+                when {
+                    material == null -> UiState.Error(R.string.material_not_found)
+                    material.isCompleted -> UiState.Error(R.string.repetition_already_completed)
+                    else -> UiState.Content(RepetitionData(material))
+                }
+            }
+        }
+    }
+
+    /** Переключает видимость контента материала. */
+    fun toggleHide() {
+        updateData { it.copy(isHide = !it.isHide) }
+    }
+
+    fun setValuation(value: Int) {
+        updateData { it.copy(valuation = value) }
+    }
+
+    /**
+     * Записывает оценку повторения и создаёт следующее повторение,
+     * либо помечает материал завершённым.
+     */
+    fun complete() {
+        val content = _state.value as? UiState.Content ?: return
+        if (content.data.isCompleting) return
+        updateData { it.copy(isCompleting = true) }
+        viewModelScope.launch {
+            try {
+                val material = content.data.material
+                val repetition = repetitionRepository.getLastRepetition(materialId)
+                if (repetition == null) {
+                    _events.send(UiEvent.Failure(R.string.repetition_not_found))
+                    return@launch
+                }
+                repetition.timestamp = System.currentTimeMillis()
+                repetition.valuation = content.data.valuation
+                repetitionRepository.updateRepetition(repetition)
+
+                val quantity = intervalsRepository.getQuantity(material.intervalsId)
+                if (repetition.number >= quantity) {
+                    _events.send(UiEvent.Success(R.string.last_repetition_completed))
+                    materialRepository.updateMaterial(material.copy(isCompleted = true))
+                    _events.send(UiEvent.Finish)
+                    return@launch
+                }
+
+                val delay = intervalsRepository.getIntervalDelay(material.intervalsId, repetition.number + 1)
+                if (delay == null) {
+                    _events.send(UiEvent.Failure(R.string.next_delay_missing))
+                    return@launch
+                }
+                val triggerTime = System.currentTimeMillis() + delay * 60 * 1000
+                val newRepetition = Repetition(
+                    materialId = repetition.materialId,
+                    number = repetition.number + 1,
+                    timestamp = triggerTime,
+                    valuation = -1
+                )
+                if (repetitionRepository.saveRepetition(newRepetition) == null) {
+                    _events.send(UiEvent.Failure(R.string.next_repetition_schedule_failed))
+                    return@launch
+                }
+                alarmScheduler.setAlarm(newRepetition.materialId, triggerTime)
+                _events.send(UiEvent.Finish)
+            } finally {
+                updateData { it.copy(isCompleting = false) }
+            }
+        }
+    }
+
+    private fun updateData(update: (RepetitionData) -> RepetitionData) {
+        val current = _state.value as? UiState.Content ?: return
+        _state.value = UiState.Content(update(current.data))
+    }
+
+    companion object {
+        /** Ключ для передачи id материала через SavedStateHandle. */
+        const val KEY_MATERIAL_ID = "EXTRA_ID_LONG"
+        const val INVALID_ID = -1L
+    }
+}
