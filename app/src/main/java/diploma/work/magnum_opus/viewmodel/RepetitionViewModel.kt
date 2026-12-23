@@ -104,6 +104,8 @@ class RepetitionViewModel(
                 if (repetition.number >= quantity) {
                     _events.send(UiEvent.Success(R.string.last_repetition_completed))
                     materialRepository.updateMaterial(material.copy(isCompleted = true))
+                    // Материал завершён — будильник и уведомление больше не нужны.
+                    alarmScheduler.cancelAlarm(materialId)
                     _events.send(UiEvent.Finish)
                     return@launch
                 }

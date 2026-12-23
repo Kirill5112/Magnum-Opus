@@ -1,6 +1,5 @@
 package diploma.work.magnum_opus.service
 
-import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -17,35 +16,56 @@ class AlarmScheduler(context: Context) {
     private val alarmManager =
         appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
+    /**
+     * Планирует напоминание на время [time]. На Android 12+ точный будильник
+     * ставится только при выданном разрешении `SCHEDULE_EXACT_ALARM`, иначе
+     * используется неточный будильник.
+     */
     fun setAlarm(id: Long, time: Long) {
-        val intent = Intent(appContext, NotificationReceiver::class.java).apply {
-            putExtra("EXTRA_ID_LONG", id)
-        }
-        val pendingIntent = PendingIntent.getBroadcast(
-            appContext,
-            requestCode(id),
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val pendingIntent = buildPendingIntent(id)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                !alarmManager.canScheduleExactAlarms()
+            ) {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
+                return
+            }
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    time,
+                    pendingIntent
+                )
+            } catch (_: SecurityException) {
+                // Разрешение могли отозвать между проверкой и вызовом — ставим неточный.
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
+            }
         } else {
             alarmManager.set(AlarmManager.RTC_WAKEUP, time, pendingIntent)
         }
     }
 
-    @SuppressLint("MissingPermission")
+    /** Отменяет запланированный будильник и снимает показанное уведомление. */
     fun cancelAlarm(id: Long) {
-        val intent = Intent(appContext, NotificationReceiver::class.java)
-        val code = requestCode(id)
-        val pendingIntent = PendingIntent.getBroadcast(
+        alarmManager.cancel(buildPendingIntent(id))
+        cancelNotification(id)
+    }
+
+    /** Снимает уведомление о повторении, не отменяя запланированный будильник. */
+    fun cancelNotification(id: Long) {
+        NotificationManagerCompat.from(appContext).cancel(requestCode(id))
+    }
+
+    private fun buildPendingIntent(id: Long): PendingIntent {
+        val intent = Intent(appContext, NotificationReceiver::class.java).apply {
+            putExtra("EXTRA_ID_LONG", id)
+        }
+        return PendingIntent.getBroadcast(
             appContext,
-            code,
+            requestCode(id),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        alarmManager.cancel(pendingIntent)
-        NotificationManagerCompat.from(appContext).cancel(code)
     }
 
     private fun requestCode(id: Long): Int = (id % Int.MAX_VALUE).toInt()

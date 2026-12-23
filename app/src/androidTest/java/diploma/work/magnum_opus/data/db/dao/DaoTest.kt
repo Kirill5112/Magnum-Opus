@@ -80,6 +80,27 @@ class DaoTest {
     }
 
     @Test
+    fun getActiveReminders_returnsOnlyOpenMaterialsWithPendingRepetition(): Unit = runBlocking {
+        val intervalsId = db.intervalsDao().insert(IntervalsEntity(title = "Набор", desc = null))
+        val activeId = insertMaterialWithIntervals(intervalsId, "Активный", completed = false)
+        val completedId = insertMaterialWithIntervals(intervalsId, "Завершённый", completed = true)
+        val valuedId = insertMaterialWithIntervals(intervalsId, "Оценённый", completed = false)
+
+        // Активный: последнее повторение ещё не оценено.
+        db.repetitionDao().insert(RepetitionEntity(activeId, 1, 100, 5))
+        db.repetitionDao().insert(RepetitionEntity(activeId, 2, 500, -1))
+        // Завершённый материал с неоценённым повторением не попадает в напоминания.
+        db.repetitionDao().insert(RepetitionEntity(completedId, 1, 200, -1))
+        // Последнее повторение оценено — напоминание не нужно.
+        db.repetitionDao().insert(RepetitionEntity(valuedId, 1, 300, 7))
+
+        val reminders = db.repetitionDao().getActiveReminders()
+        assertEquals("Только активное напоминание", 1, reminders.size)
+        assertEquals("id материала", activeId, reminders[0].materialId)
+        assertEquals("время последнего повторения", 500L, reminders[0].timestamp)
+    }
+
+    @Test
     fun getQuantity_countsDelays(): Unit = runBlocking {
         val intervalsId = db.intervalsDao().insert(IntervalsEntity(title = "Набор", desc = null))
         assertEquals("Изначально задержек нет", 0, db.intervalsDao().getQuantity(intervalsId))

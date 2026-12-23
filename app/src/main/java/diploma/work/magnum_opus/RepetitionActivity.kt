@@ -6,7 +6,6 @@ import android.view.View
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -52,9 +51,10 @@ class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
         super.onCreate(savedInstanceState)
 
         // Уведомление о повторении больше не нужно — экран открыт.
+        // Будильник не отменяем: экран могли открыть вручную до его срабатывания.
         val id = intent.getLongExtra(RepetitionViewModel.KEY_MATERIAL_ID, RepetitionViewModel.INVALID_ID)
         if (id != RepetitionViewModel.INVALID_ID) {
-            NotificationManagerCompat.from(this).cancel((id % Int.MAX_VALUE).toInt())
+            AlarmScheduler(application).cancelNotification(id)
         }
 
         with(binding) {

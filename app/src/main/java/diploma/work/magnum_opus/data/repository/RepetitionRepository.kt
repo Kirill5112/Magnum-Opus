@@ -5,6 +5,7 @@ import diploma.work.magnum_opus.data.db.AppDatabase
 import diploma.work.magnum_opus.data.db.mapper.toEntity
 import diploma.work.magnum_opus.data.db.mapper.toModel
 import diploma.work.magnum_opus.item.ItemOfRepetitionAdapter
+import diploma.work.magnum_opus.model.ActiveReminder
 import diploma.work.magnum_opus.model.Repetition
 import kotlinx.coroutines.flow.Flow
 
@@ -25,4 +26,8 @@ class RepetitionRepository(context: Context) {
     /** Завершённые повторения материала; поток обновляется Room при изменении данных. */
     fun observeRepetitions(materialId: Long): Flow<List<ItemOfRepetitionAdapter>> =
         repetitionDao.observeCompleted(materialId)
+
+    /** Активные напоминания: незавершённые материалы с неоценённым последним повторением. */
+    suspend fun getActiveReminders(): List<ActiveReminder> =
+        repetitionDao.getActiveReminders()
 }

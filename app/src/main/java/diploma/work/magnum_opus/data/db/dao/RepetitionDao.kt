@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Update
 import diploma.work.magnum_opus.data.db.entity.RepetitionEntity
 import diploma.work.magnum_opus.item.ItemOfRepetitionAdapter
+import diploma.work.magnum_opus.model.ActiveReminder
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -32,4 +33,19 @@ interface RepetitionDao {
             "ORDER BY number"
     )
     fun observeCompleted(materialId: Long): Flow<List<ItemOfRepetitionAdapter>>
+
+    /**
+     * Активные напоминания: незавершённые материалы, у которых последнее повторение
+     * ещё не оценено. Нужны, чтобы перепланировать будильники после перезагрузки.
+     */
+    @Query(
+        "SELECT r.material_id AS materialId, r.timestamp AS timestamp " +
+            "FROM repetition r " +
+            "JOIN material m ON m.id = r.material_id " +
+            "WHERE m.is_completed = 0 " +
+            "AND r.number = (SELECT MAX(number) FROM repetition WHERE material_id = r.material_id) " +
+            "AND r.valuation = -1 " +
+            "ORDER BY r.timestamp ASC"
+    )
+    suspend fun getActiveReminders(): List<ActiveReminder>
 }
