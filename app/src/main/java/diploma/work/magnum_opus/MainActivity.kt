@@ -47,21 +47,20 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 MainViewModel(
                     materialRepository = MaterialRepository.getInstance(application),
                     alarmScheduler = AlarmScheduler(application),
-                    preferences = PreferencesRepository.getInstance(application)
+                    preferences = PreferencesRepository.getInstance(application),
                 )
-            }
+            },
         )[MainViewModel::class.java]
     }
     private lateinit var materialAdapter: MaterialAdapter
 
-    override fun createBinding(layoutInflater: LayoutInflater): ActivityMainBinding =
-        ActivityMainBinding.inflate(layoutInflater)
+    override fun createBinding(layoutInflater: LayoutInflater): ActivityMainBinding = ActivityMainBinding.inflate(layoutInflater)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (ActivityCompat.checkSelfPermission(
                 this,
-                Manifest.permission.POST_NOTIFICATIONS
+                Manifest.permission.POST_NOTIFICATIONS,
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             requestNotificationPermission()
@@ -87,14 +86,17 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             materialAdapter = MaterialAdapter(
                 onItemClick = ::onMaterialClick,
                 onRepeatClick = ::onMaterialRepeatClick,
-                onItemLongClick = { item -> viewModel.toggleSelection(item.id) }
+                onItemLongClick = { item -> viewModel.toggleSelection(item.id) },
             )
             recyclerView.apply {
                 layoutManager = LinearLayoutManager(this@MainActivity)
                 adapter = materialAdapter
             }
             val filter = createPopupMenuFilter(btnFilter)
-            btnFilter.setOnClickListener { it.pressAnimation(); filter.show() }
+            btnFilter.setOnClickListener {
+                it.pressAnimation()
+                filter.show()
+            }
             btnDel.setOnClickListener { viewModel.deleteSelected() }
             btnLeft.setOnClickListener {
                 it.pressAnimation()
@@ -107,26 +109,26 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-            && ContextCompat.checkSelfPermission(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
                 this,
-                Manifest.permission.POST_NOTIFICATIONS
+                Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_DENIED
         ) { // Android 13+
             val requestPermissionLauncher = registerForActivityResult(
-                ActivityResultContracts.RequestPermission()
+                ActivityResultContracts.RequestPermission(),
             ) { isGranted: Boolean ->
                 if (isGranted) {
                     Toast.makeText(
                         this,
                         R.string.notification_permission_granted,
-                        Toast.LENGTH_SHORT
+                        Toast.LENGTH_SHORT,
                     ).show()
                 } else {
                     Toast.makeText(
                         this,
                         R.string.notification_permission_denied,
-                        Toast.LENGTH_SHORT
+                        Toast.LENGTH_SHORT,
                     ).show()
                 }
             }
@@ -211,7 +213,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                         is UiEvent.Failure -> Toast.makeText(
                             this@MainActivity,
                             event.messageRes,
-                            Toast.LENGTH_SHORT
+                            Toast.LENGTH_SHORT,
                         ).show()
 
                         else -> Unit
@@ -227,9 +229,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         private const val ID_INTERVALS = 7
     }
 
-    private fun createPopupMenuFilter(
-        view: View
-    ): PopupMenu {
+    private fun createPopupMenuFilter(view: View): PopupMenu {
         val popupMenu = PopupMenu(view.context, view)
 
         val hideCompletedItem =
@@ -242,9 +242,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         sortSubMenu.add(3, MaterialSort.ID_SORT_NAME, Menu.NONE, getString(R.string.sort_by_name))
         sortSubMenu.add(3, MaterialSort.ID_SORT_TIMESTAMP, Menu.NONE, getString(R.string.sort_by_timestamp))
         popupMenu.menu.findItem(viewModel.state.value.sortId).icon =
-            if (viewModel.state.value.sortIsIncreasing) sortIcon(R.drawable.ic_sort_up) else sortIcon(
-                R.drawable.ic_sort_down
-            )
+            if (viewModel.state.value.sortIsIncreasing) {
+                sortIcon(R.drawable.ic_sort_up)
+            } else {
+                sortIcon(
+                    R.drawable.ic_sort_down,
+                )
+            }
         popupMenu.setOnMenuItemClickListener {
             when (it.itemId) {
                 ID_HIDE_COMPLETED -> {
@@ -271,8 +275,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private fun setSortIconAndID(popupMenu: PopupMenu, item: MenuItem) {
         val currentSortId = viewModel.state.value.sortId
         if (currentSortId == item.itemId) {
-            item.icon = if (viewModel.state.value.sortIsIncreasing) sortIcon(R.drawable.ic_sort_down)
-            else sortIcon(R.drawable.ic_sort_up)
+            item.icon = if (viewModel.state.value.sortIsIncreasing) {
+                sortIcon(R.drawable.ic_sort_down)
+            } else {
+                sortIcon(R.drawable.ic_sort_up)
+            }
         } else {
             item.icon = sortIcon(R.drawable.ic_sort_up)
             popupMenu.menu.findItem(currentSortId).icon = null
@@ -280,9 +287,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         viewModel.onSortSelected(item.itemId)
     }
 
-    private fun createPopupMenuMore(
-        view: View
-    ): PopupMenu {
+    private fun createPopupMenuMore(view: View): PopupMenu {
         val popupMenu = PopupMenu(view.context, view)
         popupMenu.menu.add(2, ID_INTERVALS, Menu.NONE, getString(R.string.intervals_label))
         popupMenu.setOnMenuItemClickListener {

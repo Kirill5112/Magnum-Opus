@@ -3,6 +3,11 @@ package diploma.work.magnum_opus.data.db.dao
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import diploma.work.magnum_opus.data.db.AppDatabase
+import diploma.work.magnum_opus.data.db.entity.IntervalEntity
+import diploma.work.magnum_opus.data.db.entity.IntervalsEntity
+import diploma.work.magnum_opus.data.db.entity.MaterialEntity
+import diploma.work.magnum_opus.data.db.entity.RepetitionEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -12,11 +17,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import diploma.work.magnum_opus.data.db.AppDatabase
-import diploma.work.magnum_opus.data.db.entity.IntervalEntity
-import diploma.work.magnum_opus.data.db.entity.IntervalsEntity
-import diploma.work.magnum_opus.data.db.entity.MaterialEntity
-import diploma.work.magnum_opus.data.db.entity.RepetitionEntity
 
 /**
  * Проверка запросов DAO на in-memory базе: список материалов с фильтром и сортировкой,
@@ -45,10 +45,14 @@ class DaoTest {
         seed()
 
         val visible = db.materialDao().observeItemsByDateAsc(hideCompleted = true).first()
-        assertTrue("Завершённый материал не должен попадать в список",
-            visible.none { it.id == completedId })
-        assertTrue("Незавершённый материал должен быть в списке",
-            visible.any { it.id == openId })
+        assertTrue(
+            "Завершённый материал не должен попадать в список",
+            visible.none { it.id == completedId },
+        )
+        assertTrue(
+            "Незавершённый материал должен быть в списке",
+            visible.any { it.id == openId },
+        )
 
         val all = db.materialDao().observeItemsByDateAsc(hideCompleted = false).first()
         assertEquals("Без фильтра видны оба материала", 2, all.size)
@@ -124,8 +128,10 @@ class DaoTest {
         insertMaterialWithIntervals(intervalsId)
 
         assertEquals("Набор используется", 1, db.intervalsDao().countMaterialsUsing(intervalsId))
-        assertTrue("Удаление набора с материалом запрещено",
-            db.intervalsDao().countMaterialsUsing(intervalsId) > 0)
+        assertTrue(
+            "Удаление набора с материалом запрещено",
+            db.intervalsDao().countMaterialsUsing(intervalsId) > 0,
+        )
     }
 
     @Test
@@ -135,8 +141,11 @@ class DaoTest {
         db.repetitionDao().insert(RepetitionEntity(materialId, 1, 100, -1))
 
         db.materialDao().deleteById(materialId)
-        assertEquals("Повторения удалены каскадно", 0,
-            db.repetitionDao().observeCompleted(materialId).first().size)
+        assertEquals(
+            "Повторения удалены каскадно",
+            0,
+            db.repetitionDao().observeCompleted(materialId).first().size,
+        )
         assertFalse("Материал удалён", db.materialDao().getById(materialId)?.let { true } ?: false)
     }
 
@@ -154,19 +163,16 @@ class DaoTest {
         return insertMaterialWithIntervals(intervalsId, title, completed)
     }
 
-    private suspend fun insertMaterialWithIntervals(
-        intervalsId: Long,
-        title: String = "Материал",
-        completed: Boolean = false
-    ): Long = db.materialDao().insert(
-        MaterialEntity(
-            intervalsId = intervalsId,
-            title = title,
-            content = "текст",
-            createdAt = System.currentTimeMillis(),
-            isCompleted = completed
+    private suspend fun insertMaterialWithIntervals(intervalsId: Long, title: String = "Материал", completed: Boolean = false): Long =
+        db.materialDao().insert(
+            MaterialEntity(
+                intervalsId = intervalsId,
+                title = title,
+                content = "текст",
+                createdAt = System.currentTimeMillis(),
+                isCompleted = completed,
+            ),
         )
-    )
 
     private var openId: Long = 0L
     private var completedId: Long = 0L

@@ -7,9 +7,4 @@ package diploma.work.magnum_opus.model
  * @param timestamp время завершения повторения(или время, когда следует повторить материал, если он ещё не был повторён)
  * @param valuation оценка успешности запоминания
  */
-data class Repetition(
-    val materialId: Long,
-    val number: Int,
-    var timestamp: Long,
-    var valuation: Int
-)
+data class Repetition(val materialId: Long, val number: Int, var timestamp: Long, var valuation: Int)

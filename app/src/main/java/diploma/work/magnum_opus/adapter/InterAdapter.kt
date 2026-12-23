@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import diploma.work.magnum_opus.R
 import diploma.work.magnum_opus.item.InterRow
+import diploma.work.magnum_opus.ui.common.PluralText
 import diploma.work.magnum_opus.ui.common.pressAnimation
 
 /**
@@ -38,7 +39,7 @@ class InterAdapter(
     /** Удаление задержки с указанным номером. */
     private val onDelete: (Int) -> Unit,
     /** Сохранение задержки (в минутах) для указанной строки. */
-    private val onSave: (Int, Long) -> Unit
+    private val onSave: (Int, Long) -> Unit,
 ) : ListAdapter<InterRow, InterAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -71,16 +72,18 @@ class InterAdapter(
         val item = row.delay
 
         holder.apply {
-            text.text = getDeclinationText(item)
+            text.text = PluralText.delayText(item)
             val ems = text.text.toString().split(" ")
-            val pos = if (ems.size == 2) when (ems[1]) {
-                "минута", "минут", "минуты" -> 0
-                "час", "часов", "часа" -> 1
-                "день", "дней", "дня" -> 2
-                else -> 3
-            }
-            else
+            val pos = if (ems.size == 2) {
+                when (ems[1]) {
+                    "минута", "минут", "минуты" -> 0
+                    "час", "часов", "часа" -> 1
+                    "день", "дней", "дня" -> 2
+                    else -> 3
+                }
+            } else {
                 0
+            }
             deleteBtn.setOnClickListener {
                 it.pressAnimation()
                 onDelete(row.number)
@@ -130,19 +133,14 @@ class InterAdapter(
                 val spinAdapter = ArrayAdapter(
                     context,
                     android.R.layout.simple_spinner_item,
-                    arrayOf("Минута", "Час", "День", "Неделя")
+                    arrayOf("Минута", "Час", "День", "Неделя"),
                 ).also {
                     it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
                 }
                 spinner.apply {
                     adapter = spinAdapter
                     onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                        override fun onItemSelected(
-                            parent: AdapterView<*>,
-                            view: View?,
-                            position: Int,
-                            id: Long
-                        ) {
+                        override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
                             val selectedItem = parent.getItemAtPosition(position) as String
                             measureUnit = selectedItem
                         }
@@ -162,8 +160,9 @@ class InterAdapter(
                             else -> 1
                         }
                     val delay = number.text.toString().toLongOrNull()?.times(multiplayer)
-                    if (delay != null)
+                    if (delay != null) {
                         onSave(row.number, delay)
+                    }
                     invertVisibility(holder)
                     isEditMode = false
                 }
@@ -173,42 +172,6 @@ class InterAdapter(
 
     private var measureUnit = "Минута"
     private var isEditMode = false
-
-    private fun getDeclinationText(count: Long): String {
-        if (count == 0L)
-            return "сразу"
-        val one: String
-        val few: String
-        val many: String
-        val divider: Int
-        when {
-            count % 10_080 == 0L -> {
-                one = "неделя"; few = "недели"; many = "недель"; divider = 10_080
-            }
-
-            count % 1_440 == 0L -> {
-                one = "день"; few = "дня"; many = "дней"; divider = 1_440
-            }
-
-            count % 60 == 0L -> {
-                one = "час"; few = "часа"; many = "часов"; divider = 60
-            }
-
-            else -> {
-                one = "минута"; few = "минуты"; many = "минут"; divider = 1
-            }
-        }
-        val res = count / divider
-        return when {
-            res == 1L -> "$res $one"
-            res in 2..4 -> "$res $few"
-            res in 5..20 -> "$res $many"
-            res > 20 && res % 10 == 1L -> "$res $one"
-            res > 20 && res % 10 in 2..4 -> "$res $few"
-            (res > 20 && res % 10 in 5..9) || res % 10 == 0L -> "$res $many"
-            else -> "ошибка"
-        }
-    }
 
     private fun invertVisibility(holder: ViewHolder) {
         holder.apply {
@@ -224,11 +187,9 @@ class InterAdapter(
 
     companion object {
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<InterRow>() {
-            override fun areItemsTheSame(oldItem: InterRow, newItem: InterRow): Boolean =
-                oldItem.number == newItem.number
+            override fun areItemsTheSame(oldItem: InterRow, newItem: InterRow): Boolean = oldItem.number == newItem.number
 
-            override fun areContentsTheSame(oldItem: InterRow, newItem: InterRow): Boolean =
-                oldItem == newItem
+            override fun areContentsTheSame(oldItem: InterRow, newItem: InterRow): Boolean = oldItem == newItem
         }
     }
 }

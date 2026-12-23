@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
 data class IntervalsViewData(
     val intervals: Intervals,
     /** Задержки в минутах, по порядку. */
-    val delays: List<Long>
+    val delays: List<Long>,
 )
 
 /**
@@ -26,10 +26,7 @@ data class IntervalsViewData(
  *
  * Список задержек хранится в ViewModel, поэтому переживает поворот экрана.
  */
-class IntervalsViewViewModel(
-    private val intervalsRepository: IntervalsRepository,
-    savedStateHandle: SavedStateHandle
-) : ViewModel() {
+class IntervalsViewViewModel(private val intervalsRepository: IntervalsRepository, savedStateHandle: SavedStateHandle) : ViewModel() {
 
     private val intervalsId: Long =
         savedStateHandle.get<Long>(IntervalsViewModel.KEY_INTERVALS_ID) ?: INVALID_ID
@@ -49,8 +46,8 @@ class IntervalsViewViewModel(
                     UiState.Content(
                         IntervalsViewData(
                             intervals = intervals,
-                            delays = intervalsRepository.getDelayList(intervalsId)
-                        )
+                            delays = intervalsRepository.getDelayList(intervalsId),
+                        ),
                     )
                 }
             }
@@ -64,7 +61,7 @@ class IntervalsViewViewModel(
         updateData {
             it.copy(
                 delays = it.delays + NEW_DELAY_MINUTES,
-                intervals = it.intervals.copy(quantity = number)
+                intervals = it.intervals.copy(quantity = number),
             )
         }
         viewModelScope.launch {
@@ -79,7 +76,7 @@ class IntervalsViewViewModel(
         updateData {
             it.copy(
                 delays = it.delays.toMutableList().apply { removeAt(number - 1) },
-                intervals = it.intervals.copy(quantity = it.delays.size - 1)
+                intervals = it.intervals.copy(quantity = it.delays.size - 1),
             )
         }
         viewModelScope.launch {

@@ -2,13 +2,14 @@ package diploma.work.magnum_opus.data.repository
 
 import android.content.Context
 import diploma.work.magnum_opus.data.db.AppDatabase
+import diploma.work.magnum_opus.data.db.dao.IntervalsDao
 import diploma.work.magnum_opus.data.db.entity.IntervalEntity
 import diploma.work.magnum_opus.data.db.entity.IntervalsEntity
 import diploma.work.magnum_opus.model.Intervals
 import kotlinx.coroutines.flow.Flow
 
-class IntervalsRepository(context: Context) {
-    private val intervalsDao = AppDatabase.getInstance(context).intervalsDao()
+class IntervalsRepository internal constructor(private val intervalsDao: IntervalsDao) {
+    constructor(context: Context) : this(AppDatabase.getInstance(context).intervalsDao())
 
     fun observeIntervals(): Flow<List<Intervals>> = intervalsDao.observeAll()
 

@@ -23,7 +23,7 @@ data class IntervalsUiState(
     val selectedIds: Set<Long> = emptySet(),
     val isSelectionMode: Boolean = false,
     val isLoading: Boolean = true,
-    val isDeleting: Boolean = false
+    val isDeleting: Boolean = false,
 ) {
     val selectedCount: Int get() = selectedIds.size
 }
@@ -32,9 +32,7 @@ data class IntervalsUiState(
  * ViewModel экрана наборов интервалов: список наборов, режим выбора и операции
  * создания/удаления.
  */
-class IntervalsViewModel(
-    private val intervalsRepository: IntervalsRepository
-) : ViewModel() {
+class IntervalsViewModel(private val intervalsRepository: IntervalsRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(IntervalsUiState())
     val state: StateFlow<IntervalsUiState> = _state.asStateFlow()
@@ -54,7 +52,7 @@ class IntervalsViewModel(
                         items = items,
                         isLoading = false,
                         selectedIds = selection.selectedIds,
-                        isSelectionMode = selection.isSelectionMode
+                        isSelectionMode = selection.isSelectionMode,
                     )
                 }
             }
@@ -76,7 +74,7 @@ class IntervalsViewModel(
         _state.update {
             it.copy(
                 selectedIds = selection.selectedIds,
-                isSelectionMode = selection.isSelectionMode
+                isSelectionMode = selection.isSelectionMode,
             )
         }
     }
@@ -97,7 +95,7 @@ class IntervalsViewModel(
                 it.copy(
                     isDeleting = false,
                     selectedIds = selection.selectedIds,
-                    isSelectionMode = selection.isSelectionMode
+                    isSelectionMode = selection.isSelectionMode,
                 )
             }
         }

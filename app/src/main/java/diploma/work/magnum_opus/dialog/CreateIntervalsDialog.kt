@@ -5,9 +5,9 @@ import android.content.Context
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import diploma.work.magnum_opus.R
-import androidx.appcompat.app.AlertDialog
 
 class CreateIntervalsDialog : DialogFragment() {
     private lateinit var mListener: OnIntervalsCreatedListener

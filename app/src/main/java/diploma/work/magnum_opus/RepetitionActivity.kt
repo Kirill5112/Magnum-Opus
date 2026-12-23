@@ -38,9 +38,9 @@ class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
                     intervalsRepository = IntervalsRepository(application),
                     repetitionRepository = RepetitionRepository(application),
                     alarmScheduler = AlarmScheduler(application),
-                    savedStateHandle = handle
+                    savedStateHandle = handle,
                 )
-            }
+            },
         )[RepetitionViewModel::class.java]
     }
 
@@ -107,13 +107,13 @@ class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
                         is UiEvent.Success -> Toast.makeText(
                             this@RepetitionActivity,
                             event.messageRes,
-                            Toast.LENGTH_SHORT
+                            Toast.LENGTH_SHORT,
                         ).show()
 
                         is UiEvent.Failure -> Toast.makeText(
                             this@RepetitionActivity,
                             event.messageRes,
-                            Toast.LENGTH_SHORT
+                            Toast.LENGTH_SHORT,
                         ).show()
 
                         else -> Unit
@@ -141,7 +141,7 @@ class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
             repBtnEnd.isEnabled = !data.isCompleting
             val src = if (data.isHide) R.drawable.ic_eye_crossed else R.drawable.ic_eye
             repShowHide.setImageDrawable(
-                AppCompatResources.getDrawable(this@RepetitionActivity, src)
+                AppCompatResources.getDrawable(this@RepetitionActivity, src),
             )
             repContent.visibility = if (data.isHide) View.INVISIBLE else View.VISIBLE
             rephintT.visibility = if (data.isHide) View.VISIBLE else View.INVISIBLE

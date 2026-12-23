@@ -18,12 +18,8 @@ import androidx.room.ForeignKey
             entity = IntervalsEntity::class,
             parentColumns = ["id"],
             childColumns = ["id"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ]
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
 )
-data class IntervalEntity(
-    val id: Long,
-    val number: Int,
-    val delay: Long
-)
+data class IntervalEntity(val id: Long, val number: Int, val delay: Long)

@@ -34,7 +34,7 @@ class AlarmScheduler(context: Context) {
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     time,
-                    pendingIntent
+                    pendingIntent,
                 )
             } catch (_: SecurityException) {
                 // Разрешение могли отозвать между проверкой и вызовом — ставим неточный.
@@ -64,7 +64,7 @@ class AlarmScheduler(context: Context) {
             appContext,
             requestCode(id),
             intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 

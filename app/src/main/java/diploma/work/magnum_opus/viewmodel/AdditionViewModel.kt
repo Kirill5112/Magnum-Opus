@@ -32,7 +32,7 @@ data class AdditionUiState(
     val isEditMode: Boolean = false,
     val isCompleted: Boolean = false,
     val isLoading: Boolean = true,
-    val isSaving: Boolean = false
+    val isSaving: Boolean = false,
 )
 
 /**
@@ -46,7 +46,7 @@ class AdditionViewModel(
     private val intervalsRepository: IntervalsRepository,
     private val repetitionRepository: RepetitionRepository,
     private val alarmScheduler: AlarmScheduler,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AdditionUiState())
@@ -77,7 +77,7 @@ class AdditionViewModel(
                         ?: DEFAULT_INTERVALS_ID,
                     isEditMode = material != null,
                     isCompleted = material?.isCompleted ?: false,
-                    isLoading = false
+                    isLoading = false,
                 )
             }
         }
@@ -108,7 +108,7 @@ class AdditionViewModel(
                     title = current.title,
                     content = current.content,
                     createdAt = System.currentTimeMillis(),
-                    isCompleted = current.isCompleted
+                    isCompleted = current.isCompleted,
                 )
                 if (current.materialId == null) {
                     saveNewMaterial(material)
@@ -137,7 +137,7 @@ class AdditionViewModel(
             materialId = id,
             number = 1,
             timestamp = triggerTime,
-            valuation = -1
+            valuation = -1,
         )
         if (repetitionRepository.saveRepetition(repetition) == null) {
             _events.send(UiEvent.Failure(R.string.first_repetition_create_failed))

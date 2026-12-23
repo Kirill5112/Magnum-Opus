@@ -26,7 +26,7 @@ class IntervalsAdapter(
     /** Нажатие на элемент: открыть набор либо переключить выбор. */
     private val onItemClick: (Intervals) -> Unit = {},
     /** Долгое нажатие: переключить выбор. */
-    private val onItemLongClick: (Intervals) -> Unit = {}
+    private val onItemLongClick: (Intervals) -> Unit = {},
 ) : ListAdapter<IntervalsRow, IntervalsAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -75,8 +75,7 @@ class IntervalsAdapter(
             override fun areItemsTheSame(oldItem: IntervalsRow, newItem: IntervalsRow): Boolean =
                 oldItem.intervals.id == newItem.intervals.id
 
-            override fun areContentsTheSame(oldItem: IntervalsRow, newItem: IntervalsRow): Boolean =
-                oldItem == newItem
+            override fun areContentsTheSame(oldItem: IntervalsRow, newItem: IntervalsRow): Boolean = oldItem == newItem
         }
     }
 }

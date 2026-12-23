@@ -7,5 +7,5 @@ package diploma.work.magnum_opus.model
 data class ActiveReminder(
     val materialId: Long,
     /** Время, на которое должно произойти повторение (мс). */
-    val timestamp: Long
+    val timestamp: Long,
 )

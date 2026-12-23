@@ -13,10 +13,11 @@ import diploma.work.magnum_opus.data.repository.IntervalsRepository
 import diploma.work.magnum_opus.databinding.ActivityIntervalsViewBinding
 import diploma.work.magnum_opus.ui.common.AppSavedStateViewModelFactory
 import diploma.work.magnum_opus.ui.common.BaseActivity
+import diploma.work.magnum_opus.ui.common.PluralText
 import diploma.work.magnum_opus.ui.common.pressAnimation
 import diploma.work.magnum_opus.viewmodel.IntervalsViewData
-import diploma.work.magnum_opus.viewmodel.IntervalsViewViewModel
 import diploma.work.magnum_opus.viewmodel.IntervalsViewModel
+import diploma.work.magnum_opus.viewmodel.IntervalsViewViewModel
 import diploma.work.magnum_opus.viewmodel.UiState
 import kotlinx.coroutines.launch
 
@@ -31,9 +32,9 @@ class IntervalsViewActivity : BaseActivity<ActivityIntervalsViewBinding>() {
                 handle[IntervalsViewModel.KEY_INTERVALS_ID] = intervalsId
                 IntervalsViewViewModel(
                     intervalsRepository = IntervalsRepository(application),
-                    savedStateHandle = handle
+                    savedStateHandle = handle,
                 )
-            }
+            },
         )[IntervalsViewViewModel::class.java]
     }
 
@@ -51,7 +52,7 @@ class IntervalsViewActivity : BaseActivity<ActivityIntervalsViewBinding>() {
 
         interAdapter = InterAdapter(
             onDelete = { number -> viewModel.deleteInter(number) },
-            onSave = { number, delay -> viewModel.saveInter(number, delay) }
+            onSave = { number, delay -> viewModel.saveInter(number, delay) },
         )
         with(binding) {
             interList.apply {
@@ -97,21 +98,8 @@ class IntervalsViewActivity : BaseActivity<ActivityIntervalsViewBinding>() {
     private fun renderContent(data: IntervalsViewData) {
         with(binding) {
             intervalsViewTitle.text = data.intervals.title
-            interViewCount.text = getDeclinationText(data.delays.size)
+            interViewCount.text = PluralText.intervalsText(data.delays.size)
             interAdapter.submit(data.delays)
-        }
-    }
-
-    private fun getDeclinationText(count: Int): String {
-        return when {
-            count == 1 -> "1 интервал"
-            count == 0 -> "0 интервалов"
-            count in 2..4 -> "$count интервала"
-            count in 5..20 -> "$count интервалов"
-            count > 20 && count % 10 == 1 -> "$count интервал"
-            count > 20 && count % 10 in 2..4 -> "$count интервала"
-            (count > 20 && count % 10 in 5..9) || count % 10 == 0 -> "$count интервалов"
-            else -> "ошибка"
         }
     }
 }

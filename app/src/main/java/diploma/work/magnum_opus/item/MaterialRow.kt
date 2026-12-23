@@ -6,7 +6,4 @@ package diploma.work.magnum_opus.item
  * Флаг [isSelected] часть состояния строки, поэтому DiffUtil корректно
  * обновляет элемент при смене режима множественного выбора.
  */
-data class MaterialRow(
-    val item: ItemOfMaterialAdapter,
-    val isSelected: Boolean = false
-)
+data class MaterialRow(val item: ItemOfMaterialAdapter, val isSelected: Boolean = false)

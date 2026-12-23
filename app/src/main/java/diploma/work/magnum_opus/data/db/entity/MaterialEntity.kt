@@ -20,9 +20,9 @@ import androidx.room.PrimaryKey
             entity = IntervalsEntity::class,
             parentColumns = ["id"],
             childColumns = ["intervals_id"],
-            onDelete = ForeignKey.NO_ACTION
-        )
-    ]
+            onDelete = ForeignKey.NO_ACTION,
+        ),
+    ],
 )
 data class MaterialEntity(
     @PrimaryKey(autoGenerate = true)
@@ -34,5 +34,5 @@ data class MaterialEntity(
     @ColumnInfo(name = "created_at")
     val createdAt: Long,
     @ColumnInfo(name = "is_completed")
-    val isCompleted: Boolean
+    val isCompleted: Boolean,
 )

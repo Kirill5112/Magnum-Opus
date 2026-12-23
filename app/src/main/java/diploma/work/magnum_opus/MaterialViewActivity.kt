@@ -51,9 +51,9 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
                     materialRepository = MaterialRepository.getInstance(application),
                     repetitionRepository = RepetitionRepository(application),
                     alarmScheduler = AlarmScheduler(application),
-                    savedStateHandle = handle
+                    savedStateHandle = handle,
                 )
-            }
+            },
         )[MaterialViewViewModel::class.java]
     }
 
@@ -114,7 +114,7 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
                         is UiEvent.Failure -> Toast.makeText(
                             this@MaterialViewActivity,
                             event.messageRes,
-                            Toast.LENGTH_SHORT
+                            Toast.LENGTH_SHORT,
                         ).show()
 
                         else -> Unit
@@ -126,11 +126,12 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
 
     private fun renderContent(data: MaterialViewData, windowInsets: WindowInsetsCompat?) {
         with(binding) {
-            if (data.material.title.isNotBlank())
+            if (data.material.title.isNotBlank()) {
                 matViewTitle.text = data.material.title
+            }
             mvList.apply {
                 repetitionAdapter.submitList(
-                    data.repetitions.toRepetitionRows(data.material.content)
+                    data.repetitions.toRepetitionRows(data.material.content),
                 )
                 applyWindowInsetsToRecyclerView(this, windowInsets)
             }
@@ -154,8 +155,9 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
 
         popupMenu.menu.add(0, ID_REMOVE, Menu.NONE, getString(R.string.delete))
         popupMenu.menu.add(0, ID_EDIT, Menu.NONE, getString(R.string.edit))
-        if (tablePosition >= 0)
+        if (tablePosition >= 0) {
             popupMenu.menu.add(0, ID_SCROLL, Menu.NONE, getString(R.string.to_table))
+        }
         popupMenu.setOnMenuItemClickListener {
             when (it.itemId) {
                 ID_REMOVE -> viewModel.delete()
@@ -163,8 +165,9 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
                 ID_EDIT -> viewModel.onEditRequested()
 
                 ID_SCROLL ->
-                    if (tablePosition >= 0)
+                    if (tablePosition >= 0) {
                         binding.mvList.smoothScrollToPosition(tablePosition)
+                    }
             }
             return@setOnMenuItemClickListener true
         }
@@ -177,10 +180,7 @@ class MaterialViewActivity : BaseActivity<ActivityMaterialViewBinding>() {
         startActivity(intent)
     }
 
-    private fun applyWindowInsetsToRecyclerView(
-        recyclerView: RecyclerView,
-        windowInsets: WindowInsetsCompat?
-    ) {
+    private fun applyWindowInsetsToRecyclerView(recyclerView: RecyclerView, windowInsets: WindowInsetsCompat?) {
         windowInsets?.let {
             val systemBars = it.getInsets(WindowInsetsCompat.Type.systemBars())
             recyclerView.updatePadding(bottom = systemBars.bottom)

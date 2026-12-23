@@ -19,6 +19,10 @@ preference = "1.2.1"
 uiautomator = "2.4.1"
 coroutines = "1.10.2"
 lifecycle = "2.9.4"
+ktlintGradle = "15.0.1"
+# 1.4.1: последний ktlint, собранный против kotlin-stdlib 2.0.21,
+# которую встраивает Gradle 8.14.x (ktlint 2.x требует stdlib 2.5+ и падает в воркере Gradle).
+ktlint = "1.4.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -50,3 +54,4 @@ androidx-room-testing = { group = "androidx.room", name = "room-testing", versio
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }

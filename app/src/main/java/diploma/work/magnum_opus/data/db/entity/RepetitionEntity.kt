@@ -18,14 +18,14 @@ import androidx.room.ForeignKey
             entity = MaterialEntity::class,
             parentColumns = ["id"],
             childColumns = ["material_id"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ]
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
 )
 data class RepetitionEntity(
     @ColumnInfo(name = "material_id")
     val materialId: Long,
     val number: Int,
     val timestamp: Long,
-    val valuation: Int
+    val valuation: Int,
 )

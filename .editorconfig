@@ -1,0 +1,16 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+# Стиль ближе к дефолтному форматтеру Android Studio/IntelliJ, а не строгому ktlint_official.
+ktlint_code_style = intellij_idea
+max_line_length = 140
+# В package "magnum_opus" подчёркивание — часть имени проекта, переименовать нельзя.
+ktlint_standard_package-name = disabled

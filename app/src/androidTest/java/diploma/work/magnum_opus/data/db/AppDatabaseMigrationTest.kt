@@ -46,7 +46,7 @@ class AppDatabaseMigrationTest {
         val db = Room.databaseBuilder(
             context,
             AppDatabase::class.java,
-            dbName
+            dbName,
         )
             .addMigrations(MIGRATION_7_8)
             .build()
@@ -85,7 +85,7 @@ class AppDatabaseMigrationTest {
         val db = Room.databaseBuilder(
             context,
             AppDatabase::class.java,
-            dbName
+            dbName,
         )
             .addMigrations(MIGRATION_7_8)
             .addCallback(AppDatabase.seedCallback)
@@ -110,15 +110,15 @@ class AppDatabaseMigrationTest {
         val db = helper.writableDatabase
         db.execSQL(
             "INSERT INTO material (id, intervals_id, title, content, created_at, is_completed) " +
-                "VALUES (1, 1, 'Материал 1', 'Текст', 1000, 0)"
+                "VALUES (1, 1, 'Материал 1', 'Текст', 1000, 0)",
         )
         db.execSQL(
             "INSERT INTO repetition (material_id, number, timestamp, valuation) " +
-                "VALUES (1, 1, 2000, -1)"
+                "VALUES (1, 1, 2000, -1)",
         )
         db.execSQL(
             "INSERT INTO repetition (material_id, number, timestamp, valuation) " +
-                "VALUES (1, 2, 3000, 8)"
+                "VALUES (1, 2, 3000, 8)",
         )
         helper.close()
         return 1L
@@ -128,14 +128,14 @@ class AppDatabaseMigrationTest {
     private fun openRawDatabase(): SQLiteDatabase = SQLiteDatabase.openDatabase(
         context.getDatabasePath(dbName).absolutePath,
         null,
-        SQLiteDatabase.OPEN_READONLY
+        SQLiteDatabase.OPEN_READONLY,
     )
 
     /** Есть ли в базе триггеры (старые after_interval_*). */
     private fun hasTriggers(): Boolean = openRawDatabase().use { raw ->
         val cursor = raw.rawQuery(
             "SELECT name FROM sqlite_master WHERE type = 'trigger'",
-            null
+            null,
         )
         val has = cursor.moveToFirst()
         cursor.close()

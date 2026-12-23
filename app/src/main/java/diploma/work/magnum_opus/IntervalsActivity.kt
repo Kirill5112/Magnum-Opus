@@ -24,7 +24,8 @@ import diploma.work.magnum_opus.viewmodel.UiEvent
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-class IntervalsActivity : BaseActivity<ActivityIntervalsBinding>(),
+class IntervalsActivity :
+    BaseActivity<ActivityIntervalsBinding>(),
     CreateIntervalsDialog.OnIntervalsCreatedListener {
 
     private val viewModel: IntervalsViewModel by lazy {
@@ -32,20 +33,19 @@ class IntervalsActivity : BaseActivity<ActivityIntervalsBinding>(),
             this,
             AppViewModelFactory { application ->
                 IntervalsViewModel(IntervalsRepository(application))
-            }
+            },
         )[IntervalsViewModel::class.java]
     }
     private lateinit var intervalsAdapter: IntervalsAdapter
 
-    override fun createBinding(layoutInflater: LayoutInflater): ActivityIntervalsBinding =
-        ActivityIntervalsBinding.inflate(layoutInflater)
+    override fun createBinding(layoutInflater: LayoutInflater): ActivityIntervalsBinding = ActivityIntervalsBinding.inflate(layoutInflater)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         intervalsAdapter = IntervalsAdapter(
             onOpen = ::openIntervals,
             onItemClick = { item -> onIntervalsClick(item) },
-            onItemLongClick = { item -> viewModel.toggleSelection(item.id) }
+            onItemLongClick = { item -> viewModel.toggleSelection(item.id) },
         )
         with(binding) {
             intervalsList.apply {
@@ -109,7 +109,7 @@ class IntervalsActivity : BaseActivity<ActivityIntervalsBinding>(),
                         is UiEvent.Failure -> Toast.makeText(
                             this@IntervalsActivity,
                             event.messageRes,
-                            Toast.LENGTH_SHORT
+                            Toast.LENGTH_SHORT,
                         ).show()
 
                         else -> Unit

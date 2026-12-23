@@ -16,7 +16,7 @@ fun View.pressAnimation() {
         ScaleAnimation.RELATIVE_TO_SELF,
         0.5f,
         ScaleAnimation.RELATIVE_TO_SELF,
-        0.5f
+        0.5f,
     )
     scaleAnimation.duration = 100
     startAnimation(scaleAnimation)

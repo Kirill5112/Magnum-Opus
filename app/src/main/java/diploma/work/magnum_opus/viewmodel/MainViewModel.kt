@@ -30,7 +30,7 @@ data class MainUiState(
     val isDeleting: Boolean = false,
     val completedIsHide: Boolean = false,
     val sortId: Int = MaterialSort.ID_SORT_DATE,
-    val sortIsIncreasing: Boolean = true
+    val sortIsIncreasing: Boolean = true,
 ) {
     val selectedCount: Int get() = selectedIds.size
     val isEmpty: Boolean get() = items.isEmpty()
@@ -45,7 +45,7 @@ data class MainUiState(
 class MainViewModel(
     private val materialRepository: MaterialRepository,
     private val alarmScheduler: AlarmScheduler,
-    private val preferences: PreferencesRepository
+    private val preferences: PreferencesRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MainUiState())
@@ -66,7 +66,7 @@ class MainViewModel(
                         items = items,
                         isLoading = false,
                         selectedIds = selection.selectedIds,
-                        isSelectionMode = selection.isSelectionMode
+                        isSelectionMode = selection.isSelectionMode,
                     )
                 }
             }
@@ -101,7 +101,7 @@ class MainViewModel(
         _state.update {
             it.copy(
                 selectedIds = selection.selectedIds,
-                isSelectionMode = selection.isSelectionMode
+                isSelectionMode = selection.isSelectionMode,
             )
         }
     }
@@ -125,7 +125,7 @@ class MainViewModel(
                     it.copy(
                         isDeleting = false,
                         selectedIds = selection.selectedIds,
-                        isSelectionMode = selection.isSelectionMode
+                        isSelectionMode = selection.isSelectionMode,
                     )
                 }
             }

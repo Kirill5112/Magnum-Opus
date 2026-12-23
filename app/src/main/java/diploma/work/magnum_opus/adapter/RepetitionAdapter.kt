@@ -18,7 +18,6 @@ import com.github.mikephil.charting.data.LineData
 import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.ValueFormatter
 import diploma.work.magnum_opus.R
-import diploma.work.magnum_opus.item.ItemOfRepetitionAdapter
 import diploma.work.magnum_opus.item.RepetitionRow
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -59,34 +58,32 @@ class RepetitionAdapter : ListAdapter<RepetitionRow, RecyclerView.ViewHolder>(DI
         is RepetitionRow.Item -> TYPE_ITEM
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-        return when (viewType) {
-            TYPE_TEXT -> {
-                val view = LayoutInflater.from(parent.context)
-                    .inflate(R.layout.mv_item_text, parent, false)
-                TextViewHolder(view)
-            }
-
-            TYPE_ITEM -> {
-                val view = LayoutInflater.from(parent.context)
-                    .inflate(R.layout.mv_item_list, parent, false)
-                ItemViewHolder(view)
-            }
-
-            TYPE_CHART -> {
-                val view = LayoutInflater.from(parent.context)
-                    .inflate(R.layout.mv_item_chart, parent, false)
-                ChartViewHolder(view)
-            }
-
-            TYPE_TABLE_TITLE -> {
-                val view = LayoutInflater.from(parent.context)
-                    .inflate(R.layout.mv_item_table_title, parent, false)
-                TableTitleViewHolder(view)
-            }
-
-            else -> throw IllegalArgumentException("Invalid view type")
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder = when (viewType) {
+        TYPE_TEXT -> {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.mv_item_text, parent, false)
+            TextViewHolder(view)
         }
+
+        TYPE_ITEM -> {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.mv_item_list, parent, false)
+            ItemViewHolder(view)
+        }
+
+        TYPE_CHART -> {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.mv_item_chart, parent, false)
+            ChartViewHolder(view)
+        }
+
+        TYPE_TABLE_TITLE -> {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.mv_item_table_title, parent, false)
+            TableTitleViewHolder(view)
+        }
+
+        else -> throw IllegalArgumentException("Invalid view type")
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
@@ -137,7 +134,7 @@ class RepetitionAdapter : ListAdapter<RepetitionRow, RecyclerView.ViewHolder>(DI
         val context = holder.itemView.context
         val dataSet = LineDataSet(
             entries.toMutableList(),
-            context.getString(R.string.chart_series_name)
+            context.getString(R.string.chart_series_name),
         )
         val desc = Description()
         desc.text = context.getString(R.string.chart_description)
@@ -149,7 +146,7 @@ class RepetitionAdapter : ListAdapter<RepetitionRow, RecyclerView.ViewHolder>(DI
                     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                         android.icu.text.SimpleDateFormat(
                             "dd.MM",
-                            Locale.getDefault()
+                            Locale.getDefault(),
                         )
                             .format(date)
                     } else {
@@ -185,13 +182,13 @@ class RepetitionAdapter : ListAdapter<RepetitionRow, RecyclerView.ViewHolder>(DI
 
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<RepetitionRow>() {
             override fun areItemsTheSame(oldItem: RepetitionRow, newItem: RepetitionRow): Boolean {
-                if (oldItem is RepetitionRow.Item && newItem is RepetitionRow.Item)
+                if (oldItem is RepetitionRow.Item && newItem is RepetitionRow.Item) {
                     return oldItem.number == newItem.number
+                }
                 return oldItem::class == newItem::class
             }
 
-            override fun areContentsTheSame(oldItem: RepetitionRow, newItem: RepetitionRow): Boolean =
-                oldItem == newItem
+            override fun areContentsTheSame(oldItem: RepetitionRow, newItem: RepetitionRow): Boolean = oldItem == newItem
         }
     }
 }

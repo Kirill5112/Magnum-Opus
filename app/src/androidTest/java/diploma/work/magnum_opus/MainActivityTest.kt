@@ -21,11 +21,11 @@ class MainActivityTest {
     val activityRule = ActivityScenarioRule(MainActivity::class.java)
 
     @Test
-    fun test(){
+    fun test() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val allowButton = device.wait(
             Until.findObject(By.text("Allow")),
-            5_000
+            5_000,
         )
 
         allowButton?.click()

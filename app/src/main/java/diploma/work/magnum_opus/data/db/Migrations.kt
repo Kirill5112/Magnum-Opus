@@ -39,11 +39,11 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
                 `title` TEXT NOT NULL,
                 `desc` TEXT
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
         connection.execSQL(
             "INSERT INTO `intervals_new` (`id`, `title`, `desc`) " +
-                "SELECT `id`, `title`, `desc` FROM `intervals`"
+                "SELECT `id`, `title`, `desc` FROM `intervals`",
         )
         connection.execSQL("DROP TABLE `intervals`")
         connection.execSQL("ALTER TABLE `intervals_new` RENAME TO `intervals`")
@@ -63,17 +63,17 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
                 FOREIGN KEY(`intervals_id`) REFERENCES `intervals`(`id`)
                     ON UPDATE NO ACTION ON DELETE NO ACTION
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
         connection.execSQL(
             "INSERT INTO `material_new` (`id`, `intervals_id`, `title`, `content`, `created_at`, `is_completed`) " +
-                "SELECT `id`, `intervals_id`, `title`, `content`, `created_at`, `is_completed` FROM `material`"
+                "SELECT `id`, `intervals_id`, `title`, `content`, `created_at`, `is_completed` FROM `material`",
         )
         connection.execSQL("DROP TABLE `material`")
         connection.execSQL("ALTER TABLE `material_new` RENAME TO `material`")
         // Индекс по внешнему ключу: Room требует его для таблицы material.
         connection.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_material_intervals_id` ON `material` (`intervals_id`)"
+            "CREATE INDEX IF NOT EXISTS `index_material_intervals_id` ON `material` (`intervals_id`)",
         )
     }
 
@@ -89,11 +89,11 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
                 FOREIGN KEY(`id`) REFERENCES `intervals`(`id`)
                     ON UPDATE NO ACTION ON DELETE CASCADE
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
         connection.execSQL(
             "INSERT INTO `interval_new` (`id`, `number`, `delay`) " +
-                "SELECT `id`, `number`, `delay` FROM `interval`"
+                "SELECT `id`, `number`, `delay` FROM `interval`",
         )
         connection.execSQL("DROP TABLE `interval`")
         connection.execSQL("ALTER TABLE `interval_new` RENAME TO `interval`")
@@ -112,11 +112,11 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
                 FOREIGN KEY(`material_id`) REFERENCES `material`(`id`)
                     ON UPDATE NO ACTION ON DELETE CASCADE
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
         connection.execSQL(
             "INSERT INTO `repetition_new` (`material_id`, `number`, `timestamp`, `valuation`) " +
-                "SELECT `material_id`, `number`, `timestamp`, `valuation` FROM `repetition`"
+                "SELECT `material_id`, `number`, `timestamp`, `valuation` FROM `repetition`",
         )
         connection.execSQL("DROP TABLE `repetition`")
         connection.execSQL("ALTER TABLE `repetition_new` RENAME TO `repetition`")

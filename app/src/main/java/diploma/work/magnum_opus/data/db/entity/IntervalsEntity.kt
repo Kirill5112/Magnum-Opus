@@ -17,5 +17,5 @@ data class IntervalsEntity(
     val id: Long = 0,
     val title: String,
     @ColumnInfo(name = "desc")
-    val desc: String?
+    val desc: String?,
 )

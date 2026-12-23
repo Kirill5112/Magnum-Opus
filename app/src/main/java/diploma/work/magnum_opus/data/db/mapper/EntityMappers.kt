@@ -12,7 +12,7 @@ fun MaterialEntity.toModel(): StudyMaterial = StudyMaterial(
     title = title,
     content = content,
     createdAt = createdAt,
-    isCompleted = isCompleted
+    isCompleted = isCompleted,
 )
 
 /**
@@ -27,7 +27,7 @@ fun StudyMaterial.toEntity(): MaterialEntity = MaterialEntity(
     title = title,
     content = content,
     createdAt = createdAt,
-    isCompleted = isCompleted
+    isCompleted = isCompleted,
 )
 
 /** Сущность повторения из БД в доменную модель. */
@@ -35,7 +35,7 @@ fun RepetitionEntity.toModel(): Repetition = Repetition(
     materialId = materialId,
     number = number,
     timestamp = timestamp,
-    valuation = valuation
+    valuation = valuation,
 )
 
 /** Доменная модель повторения в сущность БД. */
@@ -43,5 +43,5 @@ fun Repetition.toEntity(): RepetitionEntity = RepetitionEntity(
     materialId = materialId,
     number = number,
     timestamp = timestamp,
-    valuation = valuation
+    valuation = valuation,
 )

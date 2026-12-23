@@ -31,7 +31,7 @@ class MaterialAdapter(
     /** Нажатие на кнопку повторения: открыть повторение либо переключить выбор. */
     private val onRepeatClick: (ItemOfMaterialAdapter) -> Unit = {},
     /** Долгое нажатие: переключить выбор. */
-    private val onItemLongClick: (ItemOfMaterialAdapter) -> Unit = {}
+    private val onItemLongClick: (ItemOfMaterialAdapter) -> Unit = {},
 ) : ListAdapter<MaterialRow, MaterialAdapter.ViewHolder>(DIFF_CALLBACK) {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -76,9 +76,9 @@ class MaterialAdapter(
         val trigger = item.timestamp - System.currentTimeMillis()
         toggleVisibilityBtn(trigger <= 0, viewHolder)
         viewHolder.apply {
-            if (trigger > 0)
+            if (trigger > 0) {
                 startCountDownTimer(viewHolder, trigger)
-            else if (item.isCompleted) {
+            } else if (item.isCompleted) {
                 toggleVisibilityBtn(false, viewHolder)
                 timerTV.text = itemView.context.getString(R.string.completed)
             }
@@ -118,8 +118,9 @@ class MaterialAdapter(
     override fun onViewAttachedToWindow(holder: ViewHolder) {
         super.onViewAttachedToWindow(holder)
         val trigger = holder.timestamp - System.currentTimeMillis()
-        if (trigger > 0 && holder.timer == null)
+        if (trigger > 0 && holder.timer == null) {
             startCountDownTimer(holder, trigger)
+        }
     }
 
     private fun startCountDownTimer(viewHolder: ViewHolder, timeMillis: Long) {
@@ -133,7 +134,6 @@ class MaterialAdapter(
             override fun onFinish() {
                 toggleVisibilityBtn(true, viewHolder)
             }
-
         }.start()
     }
 
@@ -173,11 +173,9 @@ class MaterialAdapter(
 
     companion object {
         private val DIFF_CALLBACK = object : DiffUtil.ItemCallback<MaterialRow>() {
-            override fun areItemsTheSame(oldItem: MaterialRow, newItem: MaterialRow): Boolean =
-                oldItem.item.id == newItem.item.id
+            override fun areItemsTheSame(oldItem: MaterialRow, newItem: MaterialRow): Boolean = oldItem.item.id == newItem.item.id
 
-            override fun areContentsTheSame(oldItem: MaterialRow, newItem: MaterialRow): Boolean =
-                oldItem == newItem
+            override fun areContentsTheSame(oldItem: MaterialRow, newItem: MaterialRow): Boolean = oldItem == newItem
         }
     }
 }

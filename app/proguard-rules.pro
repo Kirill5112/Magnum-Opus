@@ -1,21 +1,30 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Правила ProGuard/R8 для Magnum Opus.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Сохраняем номера строк: стектрейсы из release-сборок остаются читаемыми.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# ===== Room =====
+# Room опирается на аннотации и отражение при инициализации БД,
+# а сущности и DAO используются сгенерированным кодом.
+-keep class diploma.work.magnum_opus.data.db.entity.** { *; }
+-keep interface diploma.work.magnum_opus.data.db.dao.** { *; }
+-keep @androidx.room.Database class * { *; }
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# ===== Доменные модели, строки адаптеров и адаптеры =====
+# Модели сравниваются и используются адаптерами RecyclerView; сохраняем их целиком,
+# чтобы DiffUtil и сериализация состояний не зависели от переименования полей.
+-keep class diploma.work.magnum_opus.model.** { *; }
+-keep class diploma.work.magnum_opus.item.** { *; }
+-keep class diploma.work.magnum_opus.adapter.** { *; }
+
+# ===== MPAndroidChart =====
+# Библиотека использует отражение и перечисляет классы по именам.
+-keep class com.github.mikephil.charting.** { *; }
+-dontwarn com.github.mikephil.charting.**
+
+# ===== Coil =====
+# Coil поставляет собственные consumer-правила; дополнительных keep-правил не требуется.

@@ -16,16 +16,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
  * Данные экрана просмотра материала.
  */
-data class MaterialViewData(
-    val material: StudyMaterial,
-    val repetitions: List<ItemOfRepetitionAdapter>
-)
+data class MaterialViewData(val material: StudyMaterial, val repetitions: List<ItemOfRepetitionAdapter>)
 
 /**
  * ViewModel экрана просмотра материала.
@@ -37,7 +33,7 @@ class MaterialViewViewModel(
     private val materialRepository: MaterialRepository,
     private val repetitionRepository: RepetitionRepository,
     private val alarmScheduler: AlarmScheduler,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val materialId: Long = savedStateHandle.get<Long>(KEY_MATERIAL_ID) ?: INVALID_ID
@@ -55,7 +51,7 @@ class MaterialViewViewModel(
             viewModelScope.launch {
                 combine(
                     materialRepository.observeMaterial(materialId),
-                    repetitionRepository.observeRepetitions(materialId)
+                    repetitionRepository.observeRepetitions(materialId),
                 ) { material, repetitions ->
                     if (material == null) {
                         UiState.Error(R.string.material_not_found)

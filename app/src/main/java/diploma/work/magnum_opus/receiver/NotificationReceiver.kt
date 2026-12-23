@@ -47,13 +47,13 @@ class NotificationReceiver : BroadcastReceiver() {
                     appContext,
                     code,
                     repetitionIntent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
                 val builder = NotificationCompat.Builder(appContext, "MagnumOpus")
                     .setSmallIcon(R.drawable.ic_launcher_background)
                     .setContentTitle(appContext.getString(R.string.notification_title))
                     .setContentText(
-                        appContext.getString(R.string.notification_time_to_repeat, material.title)
+                        appContext.getString(R.string.notification_time_to_repeat, material.title),
                     )
                     .setAutoCancel(true)
                     .setDefaults(NotificationCompat.DEFAULT_ALL)
@@ -69,10 +69,9 @@ class NotificationReceiver : BroadcastReceiver() {
     }
 
     /** На Android 13+ уведомления требуют разрешения POST_NOTIFICATIONS. */
-    private fun hasNotificationPermission(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
+    private fun hasNotificationPermission(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
 }

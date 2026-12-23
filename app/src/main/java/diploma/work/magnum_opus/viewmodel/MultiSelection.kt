@@ -8,7 +8,7 @@ package diploma.work.magnum_opus.viewmodel
  */
 class MultiSelection(
     /** Можно ли выделять элемент с таким id. */
-    private val isSelectable: (Long) -> Boolean = { true }
+    private val isSelectable: (Long) -> Boolean = { true },
 ) {
     private val ids = mutableSetOf<Long>()
 

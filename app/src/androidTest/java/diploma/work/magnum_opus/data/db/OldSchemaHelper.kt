@@ -13,8 +13,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * @param dbName имя файла базы — должно совпадать с тем, который открывает Room,
  * иначе миграция применится не к тем данным.
  */
-class OldSchemaHelper(context: Context, dbName: String) :
-    SQLiteOpenHelper(context, dbName, null, 7) {
+class OldSchemaHelper(context: Context, dbName: String) : SQLiteOpenHelper(context, dbName, null, 7) {
 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
@@ -30,7 +29,7 @@ class OldSchemaHelper(context: Context, dbName: String) :
                 "desc" TEXT,
                 quantity INTEGER DEFAULT 0 CHECK(quantity >= 0)
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
         db.execSQL("INSERT INTO intervals (title) VALUES ('Базовый');")
         db.execSQL(
@@ -42,7 +41,7 @@ class OldSchemaHelper(context: Context, dbName: String) :
                 FOREIGN KEY(id) REFERENCES intervals ON DELETE CASCADE,
                 PRIMARY KEY (number, id)
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
         db.execSQL(
             """
@@ -55,7 +54,7 @@ class OldSchemaHelper(context: Context, dbName: String) :
                 is_completed INTEGER DEFAULT 0 CHECK (is_completed IN (0, 1)),
                 FOREIGN KEY(intervals_id) REFERENCES intervals(id)
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
         db.execSQL(
             """
@@ -67,7 +66,7 @@ class OldSchemaHelper(context: Context, dbName: String) :
                 PRIMARY KEY (number, material_id),
                 FOREIGN KEY(material_id) REFERENCES material(id) ON DELETE CASCADE
             )
-            """.trimIndent()
+            """.trimIndent(),
         )
         db.execSQL(
             """
@@ -77,7 +76,7 @@ class OldSchemaHelper(context: Context, dbName: String) :
             BEGIN
                 UPDATE intervals SET quantity = quantity + 1 WHERE id = NEW.id;
             END;
-            """.trimIndent()
+            """.trimIndent(),
         )
         db.execSQL(
             """
@@ -87,7 +86,7 @@ class OldSchemaHelper(context: Context, dbName: String) :
             BEGIN
                 UPDATE intervals SET quantity = quantity - 1 WHERE id = OLD.id;
             END;
-            """.trimIndent()
+            """.trimIndent(),
         )
         db.execSQL("INSERT INTO interval VALUES (1, 1, 1);")
         db.execSQL("INSERT INTO interval VALUES (1, 2, 20);")

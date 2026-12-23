@@ -1,6 +1,5 @@
 package diploma.work.magnum_opus.model
 
-
 /**
  * Этот класс используется для хранения материала запоминания.
  * @param id уникальный номер материала.
@@ -14,5 +13,5 @@ data class StudyMaterial(
     val title: String,
     val content: String,
     val createdAt: Long,
-    var isCompleted:Boolean = false
+    var isCompleted: Boolean = false,
 )

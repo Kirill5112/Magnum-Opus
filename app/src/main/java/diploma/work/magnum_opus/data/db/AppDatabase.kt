@@ -26,10 +26,10 @@ import diploma.work.magnum_opus.data.db.entity.RepetitionEntity
         MaterialEntity::class,
         IntervalsEntity::class,
         IntervalEntity::class,
-        RepetitionEntity::class
+        RepetitionEntity::class,
     ],
     version = AppDatabase.VERSION,
-    exportSchema = true
+    exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
 
@@ -58,11 +58,11 @@ abstract class AppDatabase : RoomDatabase() {
         internal val seedCallback = object : RoomDatabase.Callback() {
             override fun onCreate(connection: SQLiteConnection) {
                 connection.execSQL(
-                    "INSERT INTO `intervals` (`id`, `title`, `desc`) VALUES (1, 'Базовый', NULL)"
+                    "INSERT INTO `intervals` (`id`, `title`, `desc`) VALUES (1, 'Базовый', NULL)",
                 )
                 connection.execSQL(
                     "INSERT INTO `interval` (`id`, `number`, `delay`) VALUES " +
-                        "(1, 1, 1), (1, 2, 20), (1, 3, 480), (1, 4, 1440)"
+                        "(1, 1, 1), (1, 2, 20), (1, 3, 480), (1, 4, 1440)",
                 )
             }
         }
@@ -74,17 +74,16 @@ abstract class AppDatabase : RoomDatabase() {
          * Возвращает общий экземпляр [AppDatabase] для процесса приложения.
          * Использует application context, поэтому безопасен для хранения в репозиториях.
          */
-        fun getInstance(context: Context): AppDatabase =
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    NAME
-                )
-                    .addMigrations(MIGRATION_7_8)
-                    .addCallback(seedCallback)
-                    .build()
-                    .also { instance = it }
-            }
+        fun getInstance(context: Context): AppDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                NAME,
+            )
+                .addMigrations(MIGRATION_7_8)
+                .addCallback(seedCallback)
+                .build()
+                .also { instance = it }
+        }
     }
 }

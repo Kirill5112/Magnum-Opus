@@ -43,16 +43,15 @@ class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
                     intervalsRepository = IntervalsRepository(application),
                     repetitionRepository = RepetitionRepository(application),
                     alarmScheduler = AlarmScheduler(application),
-                    savedStateHandle = handle
+                    savedStateHandle = handle,
                 )
-            }
+            },
         )[AdditionViewModel::class.java]
     }
 
     private var intervalsAdapter: ArrayAdapter<Intervals>? = null
 
-    override fun createBinding(layoutInflater: LayoutInflater): ActivityAdditionBinding =
-        ActivityAdditionBinding.inflate(layoutInflater)
+    override fun createBinding(layoutInflater: LayoutInflater): ActivityAdditionBinding = ActivityAdditionBinding.inflate(layoutInflater)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,12 +73,7 @@ class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
             }
         })
         binding.addSpin.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(
-                parent: AdapterView<*>,
-                view: View?,
-                position: Int,
-                id: Long
-            ) {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
                 val selected = parent.getItemAtPosition(position) as? Intervals ?: return
                 viewModel.onIntervalsSelected(selected.id)
             }
@@ -112,7 +106,7 @@ class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
                         is UiEvent.Failure -> Toast.makeText(
                             this@AdditionActivity,
                             event.messageRes,
-                            Toast.LENGTH_SHORT
+                            Toast.LENGTH_SHORT,
                         ).show()
 
                         else -> Unit
@@ -134,12 +128,12 @@ class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
             if (state.isEditMode) {
                 addTitle.setText(R.string.edit_material_title)
                 btnAdd.setImageDrawable(
-                    AppCompatResources.getDrawable(this@AdditionActivity, R.drawable.ic_confirmation)
+                    AppCompatResources.getDrawable(this@AdditionActivity, R.drawable.ic_confirmation),
                 )
             } else {
                 addTitle.setText(R.string.addition_title)
                 btnAdd.setImageDrawable(
-                    AppCompatResources.getDrawable(this@AdditionActivity, R.drawable.ic_add)
+                    AppCompatResources.getDrawable(this@AdditionActivity, R.drawable.ic_add),
                 )
             }
             btnAdd.isEnabled = !state.isSaving
@@ -151,7 +145,9 @@ class AdditionActivity : BaseActivity<ActivityAdditionBinding>() {
         val adapter = intervalsAdapter ?: ArrayAdapter(
             this,
             android.R.layout.simple_spinner_item,
-            state.intervals
+            // Копия нужна, потому что ArrayAdapter хранит переданный список и мутирует его:
+            // state.intervals может быть неизменяемым (emptyList / список Room).
+            ArrayList(state.intervals),
         ).also {
             it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
             binding.addSpin.adapter = it

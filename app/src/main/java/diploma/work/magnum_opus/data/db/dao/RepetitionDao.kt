@@ -30,7 +30,7 @@ interface RepetitionDao {
         "SELECT timestamp AS timestamp, valuation AS valuation " +
             "FROM repetition " +
             "WHERE material_id = :materialId AND valuation >= 0 " +
-            "ORDER BY number"
+            "ORDER BY number",
     )
     fun observeCompleted(materialId: Long): Flow<List<ItemOfRepetitionAdapter>>
 
@@ -45,7 +45,7 @@ interface RepetitionDao {
             "WHERE m.is_completed = 0 " +
             "AND r.number = (SELECT MAX(number) FROM repetition WHERE material_id = r.material_id) " +
             "AND r.valuation = -1 " +
-            "ORDER BY r.timestamp ASC"
+            "ORDER BY r.timestamp ASC",
     )
     suspend fun getActiveReminders(): List<ActiveReminder>
 }

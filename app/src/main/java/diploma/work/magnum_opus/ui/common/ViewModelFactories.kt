@@ -13,9 +13,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
  * Нужна, чтобы не тащить `Context` внутрь ViewModel: [create] получает
  * [Application] из [CreationExtras] и сам собирает зависимости.
  */
-class AppViewModelFactory<VM : ViewModel>(
-    private val create: (Application) -> VM
-) : ViewModelProvider.Factory {
+class AppViewModelFactory<VM : ViewModel>(private val create: (Application) -> VM) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
@@ -29,11 +27,8 @@ class AppViewModelFactory<VM : ViewModel>(
  * Фабрика ViewModel с доступом к [SavedStateHandle] — для экранов,
  * которым нужен id, переданный через Intent или сохранённое состояние.
  */
-class AppSavedStateViewModelFactory<VM : ViewModel>(
-    private val create: (SavedStateHandle) -> VM
-) : ViewModelProvider.Factory {
+class AppSavedStateViewModelFactory<VM : ViewModel>(private val create: (SavedStateHandle) -> VM) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
-        create(extras.createSavedStateHandle()) as T
+    override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = create(extras.createSavedStateHandle()) as T
 }

@@ -7,7 +7,8 @@ import diploma.work.magnum_opus.R
 import diploma.work.magnum_opus.data.repository.IntervalsRepository
 import diploma.work.magnum_opus.data.repository.MaterialRepository
 import diploma.work.magnum_opus.data.repository.RepetitionRepository
-import diploma.work.magnum_opus.model.Repetition
+import diploma.work.magnum_opus.model.NextRepetition
+import diploma.work.magnum_opus.model.RepetitionPlanner
 import diploma.work.magnum_opus.model.StudyMaterial
 import diploma.work.magnum_opus.service.AlarmScheduler
 import kotlinx.coroutines.channels.Channel
@@ -29,7 +30,7 @@ data class RepetitionData(
     /** Скрыт ли контент материала. */
     val isHide: Boolean = true,
     /** Идёт сохранение оценки — защита от повторного нажатия. */
-    val isCompleting: Boolean = false
+    val isCompleting: Boolean = false,
 )
 
 /**
@@ -41,7 +42,7 @@ class RepetitionViewModel(
     private val intervalsRepository: IntervalsRepository,
     private val repetitionRepository: RepetitionRepository,
     private val alarmScheduler: AlarmScheduler,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val materialId: Long = savedStateHandle.get<Long>(KEY_MATERIAL_ID) ?: INVALID_ID
@@ -101,33 +102,35 @@ class RepetitionViewModel(
                 repetitionRepository.updateRepetition(repetition)
 
                 val quantity = intervalsRepository.getQuantity(material.intervalsId)
-                if (repetition.number >= quantity) {
-                    _events.send(UiEvent.Success(R.string.last_repetition_completed))
-                    materialRepository.updateMaterial(material.copy(isCompleted = true))
-                    // Материал завершён — будильник и уведомление больше не нужны.
-                    alarmScheduler.cancelAlarm(materialId)
-                    _events.send(UiEvent.Finish)
-                    return@launch
-                }
-
                 val delay = intervalsRepository.getIntervalDelay(material.intervalsId, repetition.number + 1)
-                if (delay == null) {
-                    _events.send(UiEvent.Failure(R.string.next_delay_missing))
-                    return@launch
-                }
-                val triggerTime = System.currentTimeMillis() + delay * 60 * 1000
-                val newRepetition = Repetition(
+                val plan = RepetitionPlanner.plan(
                     materialId = repetition.materialId,
-                    number = repetition.number + 1,
-                    timestamp = triggerTime,
-                    valuation = -1
+                    currentNumber = repetition.number,
+                    quantity = quantity,
+                    nextDelayMinutes = delay,
+                    now = System.currentTimeMillis(),
                 )
-                if (repetitionRepository.saveRepetition(newRepetition) == null) {
-                    _events.send(UiEvent.Failure(R.string.next_repetition_schedule_failed))
-                    return@launch
+                when (plan) {
+                    is NextRepetition.Completed -> {
+                        _events.send(UiEvent.Success(R.string.last_repetition_completed))
+                        materialRepository.updateMaterial(material.copy(isCompleted = true))
+                        // Материал завершён — будильник и уведомление больше не нужны.
+                        alarmScheduler.cancelAlarm(materialId)
+                        _events.send(UiEvent.Finish)
+                    }
+
+                    is NextRepetition.MissingDelay -> _events.send(UiEvent.Failure(R.string.next_delay_missing))
+
+                    is NextRepetition.Scheduled -> {
+                        val newRepetition = plan.repetition
+                        if (repetitionRepository.saveRepetition(newRepetition) == null) {
+                            _events.send(UiEvent.Failure(R.string.next_repetition_schedule_failed))
+                        } else {
+                            alarmScheduler.setAlarm(newRepetition.materialId, newRepetition.timestamp)
+                            _events.send(UiEvent.Finish)
+                        }
+                    }
                 }
-                alarmScheduler.setAlarm(newRepetition.materialId, triggerTime)
-                _events.send(UiEvent.Finish)
             } finally {
                 updateData { it.copy(isCompleting = false) }
             }
