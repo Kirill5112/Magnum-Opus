@@ -1,64 +1,57 @@
 package diploma.work.magnum_opus.data.repository
 
 import android.content.Context
-import diploma.work.magnum_opus.data.db.DatabaseHelper
+import diploma.work.magnum_opus.data.db.AppDatabase
+import diploma.work.magnum_opus.data.db.dao.MaterialDao
+import diploma.work.magnum_opus.data.db.mapper.toEntity
+import diploma.work.magnum_opus.data.db.mapper.toModel
 import diploma.work.magnum_opus.data.preferences.PreferencesRepository
 import diploma.work.magnum_opus.item.ItemOfMaterialAdapter
+import diploma.work.magnum_opus.model.MaterialSort
 import diploma.work.magnum_opus.model.StudyMaterial
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 
 class MaterialRepository private constructor(context: Context) {
-    private val db = DatabaseHelper.getInstance(context)
+    private val materialDao = AppDatabase.getInstance(context).materialDao()
     private val preferences = PreferencesRepository.getInstance(context)
 
-    /** Счётчик изменений, чтобы Flow списка перечитывал данные после операций. */
-    private val changes = MutableStateFlow(0L)
-
     suspend fun saveMaterial(material: StudyMaterial): Long? {
-        val id = withContext(Dispatchers.IO) { db.saveMaterial(material) }
-        if (id != null) notifyChanged()
-        return id
+        val id = materialDao.insert(material.toEntity())
+        return id.takeIf { it > 0 }
     }
 
-    suspend fun updateMaterial(material: StudyMaterial): Boolean {
-        val updated = withContext(Dispatchers.IO) { db.updateMaterial(material) }
-        if (updated) notifyChanged()
-        return updated
-    }
+    suspend fun updateMaterial(material: StudyMaterial): Boolean =
+        materialDao.update(material.toEntity()) == 1
 
     suspend fun deleteMaterial(id: Long) {
-        withContext(Dispatchers.IO) { db.deleteMaterial(id) }
-        notifyChanged()
+        materialDao.deleteById(id)
     }
 
     suspend fun getMaterialById(id: Long): StudyMaterial? =
-        withContext(Dispatchers.IO) { db.getMaterialById(id) }
+        materialDao.getById(id)?.toModel()
 
     /**
-     * Наблюдает за изменениями материала. Поток обновляется при изменении
-     * материала или после вызова [refresh].
+     * Наблюдает за изменениями материала. Поток обновляется Room при любом
+     * изменении таблицы материалов.
      */
     fun observeMaterial(id: Long): Flow<StudyMaterial?> =
-        changes.map {
-            withContext(Dispatchers.IO) { db.getMaterialById(id) }
-        }.distinctUntilChanged()
+        materialDao.observeById(id).map { it?.toModel() }
 
-    /** Загружает список материалов с учётом текущих фильтра и сортировки. */
-    suspend fun getMaterialItems(): List<ItemOfMaterialAdapter> =
-        withContext(Dispatchers.IO) {
-            db.getItemsOfMaterialAdapterList(
-                completedIsHide = preferences.completedIsHide.value,
-                sortId = preferences.sortId.value,
-                sortIsIncreasing = preferences.sortIsIncreasing.value
-            )
-        }
+    /**
+     * Наблюдает за списком материалов. Поток обновляется при изменении
+     * фильтра/сортировки и при изменении данных в базе.
+     */
+    fun observeMaterialItems(): Flow<List<ItemOfMaterialAdapter>> =
+        combine(
+            preferences.completedIsHide,
+            preferences.sortId,
+            preferences.sortIsIncreasing
+        ) { completedIsHide, sortId, sortIsIncreasing ->
+            MaterialQuery(completedIsHide, sortId, sortIsIncreasing)
+        }.flatMapLatest { query -> materialDao.items(query) }
 
     private data class MaterialQuery(
         val completedIsHide: Boolean,
@@ -66,36 +59,23 @@ class MaterialRepository private constructor(context: Context) {
         val sortIsIncreasing: Boolean
     )
 
-    /**
-     * Наблюдает за списком материалов. Поток обновляется при изменении
-     * фильтра/сортировки и после вызова [refresh] или операций с материалами.
-     */
-    fun observeMaterialItems(): Flow<List<ItemOfMaterialAdapter>> =
-        combine(
-            preferences.completedIsHide,
-            preferences.sortId,
-            preferences.sortIsIncreasing,
-            changes
-        ) { completedIsHide, sortId, sortIsIncreasing, _ ->
-            MaterialQuery(completedIsHide, sortId, sortIsIncreasing)
-        }.map { query ->
-            withContext(Dispatchers.IO) {
-                db.getItemsOfMaterialAdapterList(
-                    completedIsHide = query.completedIsHide,
-                    sortId = query.sortId,
-                    sortIsIncreasing = query.sortIsIncreasing
-                )
-            }
-        }.distinctUntilChanged()
+    /** Возвращает нужный запрос списка материалов под текущие фильтр и сортировку. */
+    private fun MaterialDao.items(query: MaterialQuery): Flow<List<ItemOfMaterialAdapter>> =
+        when (query.sortId to query.sortIsIncreasing) {
+            (MaterialSort.ID_SORT_DATE to true) -> observeItemsByDateAsc(query.completedIsHide)
+            (MaterialSort.ID_SORT_DATE to false) -> observeItemsByDateDesc(query.completedIsHide)
+            (MaterialSort.ID_SORT_NAME to true) -> observeItemsByNameAsc(query.completedIsHide)
+            (MaterialSort.ID_SORT_NAME to false) -> observeItemsByNameDesc(query.completedIsHide)
+            (MaterialSort.ID_SORT_TIMESTAMP to true) -> observeItemsByTimestampAsc(
+                query.completedIsHide
+            )
 
-    /** Просит Flow списка перечитать данные (например, при возврате на экран). */
-    fun refresh() {
-        notifyChanged()
-    }
+            (MaterialSort.ID_SORT_TIMESTAMP to false) -> observeItemsByTimestampDesc(
+                query.completedIsHide
+            )
 
-    private fun notifyChanged() {
-        changes.update { it + 1 }
-    }
+            else -> throw IllegalStateException("sortId неверный")
+        }
 
     companion object {
         @Volatile

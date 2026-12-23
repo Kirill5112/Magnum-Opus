@@ -106,15 +106,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         observeEvents()
     }
 
-    /**
-     * Список перезагружается при каждом возврате на экран,
-     * чтобы отражать изменения, выполненные на других экранах.
-     */
-    override fun onResume() {
-        super.onResume()
-        viewModel.refresh()
-    }
-
     private fun requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             && ContextCompat.checkSelfPermission(

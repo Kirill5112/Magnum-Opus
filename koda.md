@@ -12,15 +12,16 @@
 
 - **Kotlin** 2.5.0, **Android Gradle Plugin** 8.13.2
 - `compileSdk = 36`, `targetSdk = 36`, `minSdk = 23`, Java/JVM target 17
-- **ViewBinding** включён (`viewBinding = true`), XML-layouts + Activities (без Jetpack Compose, без Navigation, без ViewModel)
-- **SQLite** через `SQLiteOpenHelper` (без Room)
+- **ViewBinding** включён (`viewBinding = true`), XML-layouts + Activities (без Jetpack Compose, без Navigation)
+- **Room** 2.8.5 (сущности, DAO, `Flow`-запросы), генерация реализаций через **KSP** 2.3.16 (`room-compiler`)
 - **Kotlin Coroutines** (`kotlinx-coroutines-core/-android` 1.10.2), **Lifecycle** (`lifecycle-runtime-ktx`, `lifecycle-viewmodel-ktx`, `lifecycle-viewmodel-savedstate` 2.9.4)
 - **RecyclerView** + кастомные адаптеры
 - **Material Components**, **AppCompat**, **ConstraintLayout**, **Preference** (`androidx.preference`)
 - **Coil 3** (`coil3`) — в зависимостях (в коде пока не используется)
 - **MPAndroidChart** (`com.github.PhilJay:MPAndroidChart`) — график повторений
-- **UIAutomator / Espresso / JUnit4** — тесты
+- **UIAutomator / Espresso / JUnit4 / Room Testing** — тесты
 - Репозитории: `google()`, `mavenCentral()`, `jitpack.io`
+- Версии зависимостей — в `gradle/libs.versions.toml` (каталог), плагин KSP подключается через `alias(libs.plugins.ksp)`
 
 ### Команды
 
@@ -33,6 +34,9 @@ gradlew.bat testDebugUnitTest
 
 # Инструментальные тесты (нужен эмулятор/устройство)
 gradlew.bat connectedDebugAndroidTest
+
+# Сборка APK с инструментальными тестами (проверка компиляции тестов)
+gradlew.bat assembleDebugAndroidTest
 ```
 
 ## Структура
@@ -53,7 +57,12 @@ app/src/main/java/diploma/work/magnum_opus/
 ├── item/                        # Модели строк адаптеров: ItemOfMaterialAdapter, ItemOfRepetitionAdapter, MaterialRow, IntervalsRow, InterRow, RepetitionRow
 ├── model/                       # Доменные модели: StudyMaterial, Intervals, Repetition, MaterialSort
 ├── data/
-│   ├── db/DatabaseHelper.kt     # Вся работа с SQLite (синглтон, application context)
+│   ├── db/
+│   │   ├── AppDatabase.kt           # RoomDatabase (версия 8, синглтон) + seed набора «Базовый»
+│   │   ├── Migrations.kt            # MIGRATION_7_8: переход со схемы SQLiteOpenHelper на Room
+│   │   ├── dao/                     # MaterialDao, IntervalsDao, RepetitionDao (@Query, suspend + Flow)
+│   │   ├── entity/                  # MaterialEntity, IntervalsEntity, IntervalEntity, RepetitionEntity
+│   │   └── mapper/EntityMappers.kt  # Entity <-> доменные модели
 │   ├── repository/
 │   │   ├── MaterialRepository.kt    # Материалы: suspend-операции + Flow списка с фильтром/сортировкой
 │   │   ├── IntervalsRepository.kt   # Наборы интервалов и задержки: suspend + Flow
@@ -72,34 +81,39 @@ app/src/main/java/diploma/work/magnum_opus/
 
 ## Слой данных
 
-- **DatabaseHelper** (`data/db`) — синглтон через `DatabaseHelper.getInstance(context)` (хранит `applicationContext`). Методы синхронные, **вызывать только из репозиториев на `Dispatchers.IO`**.
+- **AppDatabase** (`data/db`) — `RoomDatabase` версии **8**, синглтон через `AppDatabase.getInstance(context)` (хранит `applicationContext`). Реализации DAO генерирует Room через KSP. `PRAGMA foreign_keys = ON` Room включает сам (есть внешние ключи в сущностях).
+- **DAO** (`data/db/dao`) — `@Dao`-интерфейсы с `@Query`; запросы `suspend` или возвращают `Flow`, Room сам выполняет их на своих потоках, поэтому `Dispatchers.IO` в репозиториях больше не нужен.
+- **Сущности** (`data/db/entity`) — `MaterialEntity`, `IntervalsEntity`, `IntervalEntity`, `RepetitionEntity`. Конвертация в доменные модели — `data/db/mapper/EntityMappers.kt`.
 - **Репозитории** (`data/repository`) — единственная точка доступа к БД для UI:
-  - все операции — `suspend` с `withContext(Dispatchers.IO)`;
-  - для списков есть `Flow` (`observeMaterialItems`, `observeIntervals`, `observeDelays`, `observeRepetitions`), пересчитываемый после мутаций через внутренний счётчик изменений; `refresh()` просит Flow перечитать данные;
-  - `MaterialRepository.observeMaterialItems()` объединяет `PreferencesRepository` (фильтр/сортировка) и счётчик изменений.
+  - операции — `suspend`, вызывают DAO напрямую (без `withContext(Dispatchers.IO)`);
+  - для списков — `Flow` (`observeMaterialItems`, `observeIntervals`, `observeDelays`, `observeRepetitions`, `observeMaterial`), обновляется Room при изменении таблиц;
+  - `MaterialRepository.observeMaterialItems()` объединяет `PreferencesRepository` (фильтр/сортировка) и выбирает нужный запрос списка через `flatMapLatest`;
+  - у репозиториев больше нет `refresh()` и счётчиков изменений — они были нужны для `SQLiteOpenHelper` и заменены на `Flow` от Room.
 - **PreferencesRepository** (`data/preferences`) — синглтон `PreferencesRepository.getInstance(context)`, типизированные сеттеры и `StateFlow` для `completedIsHide`, `sortId`, `sortIsIncreasing`. Старый `AppPreferences` с extension-свойствами на `Context` удалён.
-- **ViewModel** (`viewmodel`) — по одной на экран: `MainViewModel`, `AdditionViewModel`, `MaterialViewViewModel`, `RepetitionViewModel`, `IntervalsViewModel`, `IntervalsViewViewModel`. Состояние экрана — `StateFlow`, одноразовые события — `Channel`/`Flow<UiEvent>`. id экрана передаётся через `SavedStateHandle` (ключи `EXTRA_ID_LONG`, `EXTRA_INTERVALS_ID_LONG` объявлены в самих ViewModel). Активность создаёт ViewModel через `AppViewModelFactory` (нужен `Application`) или `AppSavedStateViewModelFactory` (нужен `SavedStateHandle`) из `ui/common/ViewModelFactories.kt` — `Context` внутрь ViewModel не передаётся.
+- **ViewModel** (`viewmodel`) — по одной на экран: `MainViewModel`, `AdditionViewModel`, `MaterialViewViewModel`, `RepetitionViewModel`, `IntervalsViewModel`, `IntervalsViewViewModel`. Состояние экрана — `StateFlow`, одноразовые события — `Channel`/`Flow<UiEvent>`. - id экрана передаётся через `SavedStateHandle` (ключи `EXTRA_ID_LONG`, `EXTRA_INTERVALS_ID_LONG` объявлены в самих ViewModel). Активность создаёт ViewModel через `AppViewModelFactory` (нужен `Application`) или `AppSavedStateViewModelFactory` (нужен `SavedStateHandle`) из `ui/common/ViewModelFactories.kt`.
 - **AlarmScheduler** (`service`) — `setAlarm(id, time)` / `cancelAlarm(id)`; `AlarmManager` получается локально (статической `lateinit` больше нет). Request code и id уведомления — `(id % Int.MAX_VALUE).toInt()`.
 - **NotificationReceiver** — читает материал через `MaterialRepository` в `goAsync()` + корутине (`Dispatchers.IO`).
+- **ViewModel** создаёт репозитории через `AppDatabase.getInstance`, `Context` внутрь ViewModel не передаётся.
 
-## База данных (`DatabaseHelper`)
+## База данных (Room)
 
-Файл БД: `storage`, текущая версия схемы — **7**.
+Файл БД: `storage`, текущая версия схемы — **8** (`AppDatabase.VERSION`).
 
-Таблицы:
-- `intervals(id PK AUTOINCREMENT, title, desc, quantity)` — наборы интервалов. `quantity` обновляется триггерами `after_interval_insert` / `after_interval_delete`.
-- `interval(id, number, delay, PK(number, id), FK id → intervals ON DELETE CASCADE)` — задержки в **минутах**. `number` > 0.
-- `material(id PK, intervals_id FK → intervals, title, content, created_at, is_completed 0/1)`.
-- `repetition(material_id, number, timestamp, valuation, PK(number, material_id), FK material_id → material ON DELETE CASCADE)`. `timestamp` — время следующего/завершённого повторения (мс), `valuation = -1` означает «ещё не оценено».
+Таблицы (описаны сущностями в `data/db/entity`):
+- `intervals(id PK AUTOINCREMENT, title NOT NULL, desc)` — наборы интервалов. **Колонки `quantity` больше нет**: количество задержек считается запросом `COUNT(*)` в `IntervalsDao`.
+- `interval(id, number, delay, PK(id, number), FK id → intervals ON DELETE CASCADE)` — задержки в **минутах**. `number` > 0.
+- `material(id PK AUTOINCREMENT, intervals_id FK → intervals, title, content, created_at, is_completed, индекс по intervals_id)`. Все колонки `NOT NULL`.
+- `repetition(material_id, number, timestamp, valuation, PK(material_id, number), FK material_id → material ON DELETE CASCADE)`. `timestamp` — время следующего/завершённого повторения (мс), `valuation = -1` означает «ещё не оценено».
 
 Важные детали:
-- `onConfigure` включает `PRAGMA foreign_keys = ON`.
-- При `onCreate` создаётся набор «Базовый» (`id = 1`) с интервалами 1, 20, 480, 1440 минут. Набор с `id = 1` **нельзя удалить/выделить** (см. `IntervalsAdapter`).
-- `onUpgrade` **удаляет все таблицы** и создаёт заново (данные теряются) — при изменении схемы увеличивайте версию осознанно.
-- Триггеры поддерживают `intervals.quantity`; `saveInter` вставляет/обновляет задержку по `(id, number)`.
-- `deleteIntervals` отказывает в удалении, если на набор ссылается хотя бы один материал.
-- `getItemsOfMaterialAdapterList(completedIsHide, sortId, sortIsIncreasing)` берёт последнее повторение каждого материала (`max(number)`), применяет фильтр и сортировку; параметры передаёт `MaterialRepository` из `PreferencesRepository`.
-- `getRepetitionsList` возвращает только завершённые повторения (`valuation >= 0`), `ORDER BY number`.
+- `PRAGMA foreign_keys = ON` включает Room сам (у БД есть внешние ключи), `onConfigure` больше не нужен.
+- При первом создании (`RoomDatabase.Callback.onCreate` в `AppDatabase`) создаётся набор «Базовый» (`id = 1`) с интервалами 1, 20, 480, 1440 минут. Набор с `id = 1` **нельзя удалить/выделить** (см. `IntervalsAdapter`).
+- **Миграции**: `MIGRATION_7_8` (`data/db/Migrations.kt`) переводит данные со старой схемы `SQLiteOpenHelper` (версия 7) на Room (версия 8): удаляет триггеры `after_interval_insert/delete`, пересоздаёт таблицы без `quantity` и с `NOT NULL`, данные сохраняются. Экспортированная схема — `app/schemas/…/8.json`.
+- При добавлении новой версии схемы: увеличьте `AppDatabase.VERSION`, добавьте `Migration` в `AppDatabase` и положите JSON схемы в репозиторий. Деструктивной миграции (`fallbackToDestructiveMigration`) намеренно нет — она стирала бы данные.
+- `IntervalsRepository.saveInter` использует `@Upsert` (`upsertDelay`): вставляет или обновляет задержку по `(id, number)`.
+- `IntervalsRepository.deleteIntervals` отказывает в удалении, если на набор ссылается хотя бы один материал (проверка `countMaterialsUsing`).
+- Список материалов (`MaterialDao`) берёт последнее повторение каждого материала (`MAX(number)`); фильтр «скрыть завершённые» — параметр запроса, сортировка — отдельными `@Query` (по id, названию, времени), направление выбирается в `MaterialRepository`.
+- `RepetitionDao.observeCompleted` возвращает только завершённые повторения (`valuation >= 0`), `ORDER BY number`.
 
 ## Логика повторений
 
@@ -123,10 +137,10 @@ app/src/main/java/diploma/work/magnum_opus/
 - `RepetitionAdapter` строит строки из `RepetitionRow` (Text/TableTitle/Item/Chart) через `List<ItemOfRepetitionAdapter>.toRepetitionRows(content)` — магических позиций и ручного пересчёта индексов нет.
 - `InterAdapter` получает `InterRow(number, delay)` — номер строки в колбэках берётся из модели, а не из `bindingAdapterPosition`.
 - Склонения числительных на русском реализованы вручную (`InterAdapter.getDeclinationText`, `IntervalsViewActivity.getDeclinationText`).
-- Подписка на состояние в Activity: `lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.state.collect { ... } } }`; одноразовые события — из `viewModel.events` (`UiEvent.Finish/Failure/OpenEdit/OpenIntervalsView`). `MainActivity.onResume()` вызывает `viewModel.refresh()`, чтобы подтянуть изменения с других экранов.
-- Асинхронные операции выполняются во ViewModel через `viewModelScope.launch`; тяжёлая работа — в репозиториях на `Dispatchers.IO`. Защита от повторного нажатия — флаги в состоянии ViewModel (`isSaving`, `isCompleting`, `isDeleting`).
+- Подписка на состояние в Activity: `lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.state.collect { ... } } }`; одноразовые события — из `viewModel.events` (`UiEvent.Finish/Failure/OpenEdit/OpenIntervalsView`). Список на главном экране обновляется Room-`Flow` автоматически, `MainActivity.onResume()` больше не вызывает `refresh()`.
+- Асинхронные операции выполняются во ViewModel через `viewModelScope.launch`; тяжёлую работу выполняет Room на своих потоках (репозитории не оборачивают запросы в `Dispatchers.IO`). Защита от повторного нажатия — флаги в состоянии ViewModel (`isSaving`, `isCompleting`, `isDeleting`).
 - Константы сортировки — в `model/MaterialSort.kt` (`ID_SORT_DATE = 3`, `ID_SORT_NAME = 4`, `ID_SORT_TIMESTAMP = 5`); используются и как id пунктов меню, и как значения настройки.
-- Тесты: `app/src/test/.../ExampleUnitTest.kt`, `app/src/androidTest/.../ExampleInstrumentedTest.kt`, `MainActivityTest.kt` (UI Automator).
+- Тесты: `app/src/test/.../ExampleUnitTest.kt`, `app/src/androidTest/.../ExampleInstrumentedTest.kt`, `MainActivityTest.kt` (UI Automator), `data/db/AppDatabaseMigrationTest.kt` (миграция 7→8), `data/db/dao/DaoTest.kt` (запросы DAO).
 - `ExampleUnitTest.timerTime_isCorrect` **не чинить**: тест завязан на системное время и падает, когда запуск выполняется вечером (переход через полночь). Это ожидаемое поведение, а не регрессия.
 
 ## Правила работы с git
@@ -136,8 +150,10 @@ app/src/main/java/diploma/work/magnum_opus/
 
 ## Подводные камни
 
-- `DatabaseHelper.onUpgrade` теряет данные; миграции не написаны.
-- `DatabaseHelper` — синглтон: не закрывайте его (`close()` не вызывать), иначе последующие запросы в процессе упадут.
+- `AppDatabase` — синглтон: не закрывайте его (`close()` не вызывать), иначе последующие запросы в процессе упадут. В тестах используйте отдельные базы (`Room.inMemoryDatabaseBuilder` или свой файл), не `getInstance`.
+- При изменении схемы увеличивайте `AppDatabase.VERSION` и добавляйте `Migration`. Деструктивной миграции нет — это осознанно, чтобы не стирать данные пользователя.
+- `MaterialEntity.intervals_id` — внешний ключ с `NO ACTION`: набор интервалов, на который ссылается материал, удалить нельзя (проверяет `IntervalsRepository.deleteIntervals`).
+- `quantity` набора интервалов не хранится в БД и вычисляется через `COUNT(*)`; не добавляйте колонку обратно и не пишите триггеры.
 - `MaterialAdapter` хранит `CountDownTimer` в каждом ViewHolder и отменяет его в `onBindViewHolder`/`onViewRecycled`, но при переиспользовании ViewHolder таймеры всё равно требуют аккуратности при правках.
 - `RepetitionAdapter` больше не завязан на позиции: строки описаны `RepetitionRow`, а `DiffUtil` сравнивает `Item` по номеру повторения. При добавлении нового типа строки правьте `getItemViewType`/`onBindViewHolder` и `toRepetitionRows`.
 - `submitList` у `ListAdapter` асинхронный: не читайте `currentList` сразу после вызова, если нужены актуальные данные (в `MaterialViewActivity` позиция таблицы ищется по `currentList` при открытии меню — это осознанно, данные уже отрисованы).

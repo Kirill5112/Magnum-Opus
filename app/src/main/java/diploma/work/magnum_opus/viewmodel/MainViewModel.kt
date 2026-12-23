@@ -86,11 +86,6 @@ class MainViewModel(
         }
     }
 
-    /** Просит репозиторий перечитать список (вызывается при возврате на экран). */
-    fun refresh() {
-        materialRepository.refresh()
-    }
-
     /** Переключает материал в режиме выбора. */
     fun toggleSelection(id: Long) {
         selection.toggle(id)
