@@ -17,6 +17,7 @@
 - **Kotlin Coroutines** (`kotlinx-coroutines-core/-android` 1.10.2), **Lifecycle** (`lifecycle-runtime-ktx`, `lifecycle-viewmodel-ktx`, `lifecycle-viewmodel-savedstate` 2.9.4)
 - **RecyclerView** + кастомные адаптеры
 - **Material Components**, **AppCompat**, **ConstraintLayout**, **Preference** (`androidx.preference`)
+- **Retrofit 2.11** + **OkHttp 4.12** + **Gson 2.11** — сетевой слой ИИ-сервера оценки (`data/ai`)
 - **Coil 3** (`coil3`) — в зависимостях (в коде пока не используется)
 - **Собственный график** `RepetitionChartView` (`ui/common`) — отрисовка на Canvas, без сторонних библиотек
 - **UIAutomator / Espresso / JUnit4 / Room Testing** — тесты
@@ -44,6 +45,9 @@ gradlew.bat assembleDebugAndroidTest
 ```
 app/src/main/java/diploma/work/magnum_opus/
 ├── data/
+│   ├── ai/
+│   │   ├── AiEvaluationApi.kt        # Retrofit-клиент ИИ-сервера (health, evaluate) + DTO
+│   │   └── AiEvaluationRepository.kt # Настройка URL сервера, evaluate/health в Result, синглтон
 │   ├── db/
 │   │   ├── AppDatabase.kt           # RoomDatabase (версия 8, синглтон) + seed набора «Базовый»
 │   │   ├── Migrations.kt            # MIGRATION_7_8: переход со схемы SQLiteOpenHelper на Room
@@ -57,7 +61,7 @@ app/src/main/java/diploma/work/magnum_opus/
 │   └── preferences/PreferencesRepository.kt  # SharedPreferences (completed_is_hide, sort_id, sort_direction) + StateFlow
 ├── domain/
 │   ├── MultiSelection.kt       # Логика множественного выбора по id (общая для экранов)
-│   └── model/                 # Доменные модели: StudyMaterial, Intervals, Repetition, MaterialSort, RepetitionPlanner
+│   └── model/                 # Доменные модели: StudyMaterial, Intervals, Repetition, MaterialSort, RepetitionPlanner, AiEvaluation
 ├── service/
 │   ├── AlarmScheduler.kt      # Планирование/отмена будильников и уведомлений
 │   └── receiver/              # NotificationReceiver (уведомление), BootReceiver (перепланирование после перезагрузки)
@@ -131,11 +135,20 @@ app/src/main/java/diploma/work/magnum_opus/
 - Разрешение `POST_NOTIFICATIONS` запрашивается в `MainActivity` на Android 13+.
 - Удаление материала (`MainActivity.deleteSelectedItems`, меню в `MaterialViewActivity`) удаляет материал через `MaterialRepository` и отменяет будильник/уведомление через `AlarmScheduler.cancelAlarm`.
 
+## ИИ-оценка ответа (FRIDA-Decisions)
+
+- **Сервер** — каталог `server/` (FastAPI, отдельный venv, не часть Android-сборки). Эндпоинты: `GET /health`, `POST /api/v1/evaluate`, `POST /api/v1/card-quality`, `GET /metrics`. Оценщик выбирается переменной `EVALUATOR` (`auto`/`frida`/`heuristic`): `auto` пробует FRIDA-Decisions V1 и при ошибке откатывается на эвристику TF-IDF. Подробности — `server/README.md`.
+- **Клиент** — `data/ai`: `AiEvaluationApi` (Retrofit, snake_case-поля через Gson `LOWER_CASE_WITH_UNDERSCORES`), `AiEvaluationRepository` (синглтон `getInstance(context)`, адрес сервера в `SharedPreferences` `ai_preferences`, `evaluate()`/`health()` возвращают `Result`, клиент пересоздаётся при смене URL). Доменная модель — `domain/model/AiEvaluation.kt`.
+- **Экран повторения**: ввод свободного ответа (`rep_answer_et`), кнопка «Оценить ИИ» (`rep_btn_ai`) в нижней панели `rep_bottom`; `RepetitionViewModel.evaluateWithAi()` отправляет ответ, при успехе подставляет `score` в шкалу (`SeekBar` 0–10), при ошибке показывает тост и оставляет ручную оценку. Состояния `userAnswer`/`isEvaluating` — в `RepetitionData`.
+- **Настройка адреса**: меню «Ещё» в `MainActivity` → «Настройка ИИ-сервера» (`showAiServerDialog`): ввод URL, сохранение, проверка `/health`. По умолчанию `http://10.0.2.2:8000/` (эмулятор → хост-машина).
+- **Манифест**: разрешение `INTERNET`, `android:networkSecurityConfig="@xml/network_security_config"` с `cleartextTrafficPermitted="true"` (локальный HTTP-сервер).
+- `RepetitionActivity` переопределяет `imeAware = true` (поле ввода ответа).
+
 ## Соглашения и особенности кода
 
 - Комментарии и пользовательские строки — на русском; новые строки интерфейса добавлять в `strings.xml` (часть текста пока захардкожена в Activity/адаптерах — допустимо следовать существующему стилю, но предпочтительно выносить в ресурсы).
 - ViewBinding: все Activity наследуют `BaseActivity<B : ViewBinding>` (`ui/common/BaseActivity.kt`) и реализуют `createBinding(layoutInflater)`. Поле `binding` — `protected val` экземпляра (обращение после `onDestroy` бросает `IllegalStateException`), ссылка обнуляется в `onDestroy`.
-- Все экраны получают `enableEdgeToEdge()` и обработку `WindowInsetsCompat` из `BaseActivity`. Для экранов с вводом текста (`AdditionActivity`, `IntervalsViewActivity`) переопределяется `override val imeAware = true` — тогда к нижнему отступу прибавляется высота клавиатуры.
+- Все экраны получают `enableEdgeToEdge()` и обработку `WindowInsetsCompat` из `BaseActivity`. Для экранов с вводом текста (`AdditionActivity`, `IntervalsViewActivity`, `RepetitionActivity`) переопределяется `override val imeAware = true` — тогда к нижнему отступу прибавляется высота клавиатуры.
 - Анимация нажатия — extension `View.pressAnimation()` из `ui/common/ViewExtensions.kt` (вызов: `it.pressAnimation()`).
 - Возврат «назад» с вложенных экранов выполняется через `finish()`, а не через `startActivity(MainActivity)`.
 - Передача id между экранами — через `Intent.putExtra("EXTRA_ID_LONG", id)` (материал/повторение) и `"EXTRA_INTERVALS_ID_LONG"` (набор интервалов). Activity читает extra один раз и кладёт его в `SavedStateHandle` под тем же ключом; ключи объявлены в ViewModel (`MainViewModel`/`MaterialViewViewModel`/`RepetitionViewModel` — `KEY_MATERIAL_ID`, `IntervalsViewModel` — `KEY_INTERVALS_ID`).
@@ -147,7 +160,7 @@ app/src/main/java/diploma/work/magnum_opus/
 - Подписка на состояние в Activity: `lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.state.collect { ... } } }`; одноразовые события — из `viewModel.events` (`UiEvent.Finish/Failure/OpenEdit/OpenIntervalsView`). Список на главном экране обновляется Room-`Flow` автоматически, `MainActivity.onResume()` больше не вызывает `refresh()`.
 - Асинхронные операции выполняются во ViewModel через `viewModelScope.launch`; тяжёлую работу выполняет Room на своих потоках (репозитории не оборачивают запросы в `Dispatchers.IO`). Защита от повторного нажатия — флаги в состоянии ViewModel (`isSaving`, `isCompleting`, `isDeleting`).
 - Константы сортировки — в `domain/model/MaterialSort.kt` (`ID_SORT_DATE = 3`, `ID_SORT_NAME = 4`, `ID_SORT_TIMESTAMP = 5`); используются и как id пунктов меню, и как значения настройки.
-- Тесты: `app/src/test/.../ExampleUnitTest.kt`, `app/src/androidTest/.../ExampleInstrumentedTest.kt`, `MainActivityTest.kt` (UI Automator), `data/db/AppDatabaseMigrationTest.kt` (миграция 7→8), `data/db/dao/DaoTest.kt` (запросы DAO).
+- Тесты: `app/src/test/.../ExampleUnitTest.kt`, `app/src/androidTest/.../ExampleInstrumentedTest.kt`, `MainActivityTest.kt` (UI Automator), `data/db/AppDatabaseMigrationTest.kt` (миграция 7→8), `data/db/dao/DaoTest.kt` (запросы DAO), `data/ai/AiEvaluationRepositoryTest.kt` (сетевой слой ИИ с фейковым API), `server/tests/` (pytest сервера).
 - `ExampleUnitTest.timerTime_isCorrect` **не чинить**: тест завязан на системное время и падает, когда запуск выполняется вечером (переход через полночь). Это ожидаемое поведение, а не регрессия.
 
 ## Правила работы с git
@@ -167,3 +180,6 @@ app/src/main/java/diploma/work/magnum_opus/
 - `minSdk 23`: учитывайте проверки версий (уведомления API 26+, `POST_NOTIFICATIONS` API 33+, `BlendMode` API 29+, `icu` API 24+).
 - `AlarmScheduler` создаётся в Activity/репозиториях с `applicationContext`, статического состояния нет.
 - `IntervalsViewViewModel` держит список задержек локально (`IntervalsViewData.delays`) и обновляет его оптимистично; `observeDelays` в репозитории есть, но экран его пока не использует.
+- ИИ-оценка не блокирует повторение: `AiEvaluationRepository` возвращает `Result`, при любой сетевой ошибке `RepetitionViewModel` показывает тост и оставляет ручную оценку. При недоступном сервере серверный fallback (`EVALUATOR=auto`) отвечает эвристикой (`evaluator="heuristic"`).
+- `frida-decisions 0.4.0` требует `tokenizers<1.0` (метод `no_truncation()` удалён в 1.0) — версия зафиксирована в `server/requirements-frida*.txt`. FRIDA ONNX на CPU Windows: загрузка ~3 с, инференс ~1–1.6 с на запрос.
+- Сервер `server/` использует собственный venv (`.venv`) и не входит в Android-сборку; `requirements.txt` — без модели (эвристика), `requirements-frida*.txt` — с FRIDA.

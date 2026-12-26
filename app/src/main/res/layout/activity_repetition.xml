@@ -27,7 +27,6 @@
             android:layout_height="48dp"
             android:background="@android:color/transparent"
             android:contentDescription="@string/left_to_main"
-
             app:srcCompat="@drawable/ic_left" />
 
         <TextView
@@ -51,13 +50,105 @@
             app:srcCompat="@drawable/ic_eye_crossed" />
     </LinearLayout>
 
+    <!-- Постоянная нижняя панель: ответ пользователя, оценка ИИ и шкала. -->
+    <LinearLayout
+        android:id="@+id/rep_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <EditText
+            android:id="@+id/rep_answer_et"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints=""
+            android:background="@android:color/transparent"
+            android:hint="@string/rep_answer_hint"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLines="3"
+            android:minHeight="48dp"
+            android:textColor="@color/black"
+            android:textColorHint="@color/hint_color"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/sb_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="@font/anuphan_medium"
+            android:text="@string/rep_bar_hint"
+            android:textColor="@color/black"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/rep_btn_ai"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:enabled="false"
+                android:text="@string/rep_ai_evaluate"
+                android:textColor="#304FFE" />
+
+            <SeekBar
+                android:id="@+id/repSb"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@color/white"
+                android:indeterminate="false"
+                android:max="10"
+                android:progress="0" />
+
+            <TextView
+                android:id="@+id/repSbTv"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="4dp"
+                android:fontFamily="@font/anuphan_medium"
+                android:gravity="center"
+                android:minWidth="24dp"
+                android:text="0"
+                android:textColor="@color/black"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                tools:ignore="HardcodedText" />
+
+            <ImageButton
+                android:id="@+id/repBtnEnd"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="@string/btn_repeat"
+                app:srcCompat="@drawable/ic_repeat" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Подсказка: видна, пока контент скрыт. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/rephintT"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:background="@color/white"
         android:visibility="visible"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/rep_bottom"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/rep_container">
@@ -67,25 +158,25 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:gravity="center"
-            tools:text="Вспомните как можно больше о 'TCP'"
+            android:padding="16dp"
             android:textColor="#304FFE"
             android:textIsSelectable="true"
             android:textSize="18sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHeight_percent="0.3"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            tools:ignore="HardcodedText" />
+            tools:ignore="HardcodedText"
+            tools:text="Вспомните как можно больше о 'TCP'" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <!-- Контент материала: виден, когда не скрыт. -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/rep_content"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:background="@color/white"
         android:visibility="invisible"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/rep_bottom"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/rep_container">
@@ -94,79 +185,23 @@
             android:id="@+id/repSv"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHeight_percent="0.4"
-            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <TextView
                 android:id="@+id/repMultiLineTextView"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_height="wrap_content"
                 android:gravity="start"
                 android:padding="16dp"
                 android:scrollbars="vertical"
-                tools:text="Много текста"
                 android:textColor="@color/black"
                 android:textIsSelectable="true"
                 android:textSize="16sp"
-                app:layout_constraintHeight_percent="1.0"
-                tools:ignore="VisualLintLongText" />
-
+                tools:ignore="VisualLintLongText"
+                tools:text="Много текста" />
 
         </ScrollView>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@color/white"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:visibility="visible"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/repSv">
-
-            <TextView
-                android:id="@+id/repSbTv"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/anuphan_medium"
-                android:text="0"
-                android:textColor="@color/black"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:layout_marginTop="10dp"
-                tools:ignore="HardcodedText" />
-
-            <SeekBar
-                android:id="@+id/repSb"
-                android:layout_width="100dp"
-                android:layout_height="wrap_content"
-                android:background="@color/white"
-                android:indeterminate="false"
-                android:max="10"
-                android:progress="0" />
-
-            <TextView
-                android:id="@+id/sb_text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/anuphan_medium"
-                android:text="@string/rep_bar_hint"
-                android:textColor="@color/black"
-                android:textSize="16sp" />
-
-            <ImageButton
-                android:id="@+id/repBtnEnd"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="@string/btn_repeat"
-                app:srcCompat="@drawable/ic_repeat" />
-
-        </LinearLayout>
-
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

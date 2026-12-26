@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Разрешаем незашифрованный HTTP к ИИ-серверу оценки (FRIDA-Decisions).
+    Сервер по умолчанию локальный (http://10.0.2.2:8000/ для эмулятора),
+    поэтому cleartext-трафик разрешён. При переходе на https-сервер можно
+    ужесточить конфигурацию, ограничив список доменов.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

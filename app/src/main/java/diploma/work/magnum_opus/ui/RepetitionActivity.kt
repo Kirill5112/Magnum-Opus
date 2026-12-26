@@ -1,6 +1,8 @@
 package diploma.work.magnum_opus.ui
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.SeekBar
@@ -11,6 +13,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import diploma.work.magnum_opus.R
+import diploma.work.magnum_opus.data.ai.AiEvaluationRepository
 import diploma.work.magnum_opus.data.repository.IntervalsRepository
 import diploma.work.magnum_opus.data.repository.MaterialRepository
 import diploma.work.magnum_opus.data.repository.RepetitionRepository
@@ -39,11 +42,15 @@ class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
                     intervalsRepository = IntervalsRepository(application),
                     repetitionRepository = RepetitionRepository(application),
                     alarmScheduler = AlarmScheduler(application),
+                    aiEvaluationRepository = AiEvaluationRepository.getInstance(application),
                     savedStateHandle = handle,
                 )
             },
         )[RepetitionViewModel::class.java]
     }
+
+    // На экране есть поле ввода ответа — учитываем высоту клавиатуры.
+    override val imeAware: Boolean = true
 
     override fun createBinding(layoutInflater: LayoutInflater): ActivityRepetitionBinding =
         ActivityRepetitionBinding.inflate(layoutInflater)
@@ -79,6 +86,18 @@ class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
                 it.pressAnimation()
                 finish()
             }
+            repBtnAi.setOnClickListener {
+                it.pressAnimation()
+                viewModel.evaluateWithAi()
+            }
+            // Синхронизируем ввод ответа со состоянием ViewModel (кнопка ИИ активна при непустом ответе).
+            repAnswerEt.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    viewModel.setUserAnswer(s?.toString().orEmpty())
+                }
+            })
         }
 
         observeState()
@@ -140,6 +159,16 @@ class RepetitionActivity : BaseActivity<ActivityRepetitionBinding>() {
             repHt.text = getString(R.string.repetition_hint, data.material.title)
             repSbTv.text = String.format(Locale.getDefault(), "%d", data.valuation)
             repBtnEnd.isEnabled = !data.isCompleting
+            // Кнопка ИИ активна, когда есть ответ и не идёт запрос к серверу.
+            repBtnAi.isEnabled = !data.isEvaluating && data.userAnswer.isNotBlank()
+            // Восстанавливаем позицию шкалы (например, после оценки ИИ или поворота экрана).
+            if (repSb.progress != data.valuation) {
+                repSb.progress = data.valuation
+            }
+            // Восстанавливаем ответ после поворота экрана; при вводе текста не трогаем (курсор не сбивается).
+            if (repAnswerEt.text.toString() != data.userAnswer) {
+                repAnswerEt.setText(data.userAnswer)
+            }
             val src = if (data.isHide) R.drawable.ic_eye_crossed else R.drawable.ic_eye
             repShowHide.setImageDrawable(
                 AppCompatResources.getDrawable(this@RepetitionActivity, src),

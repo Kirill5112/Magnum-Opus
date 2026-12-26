@@ -1,0 +1,10 @@
+# Виртуальное окружение Python
+.venv/
+
+# Кэши Python и pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Локальные секреты и переменные окружения
+.env

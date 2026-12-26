@@ -7,13 +7,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.EditText
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -24,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import diploma.work.magnum_opus.R
+import diploma.work.magnum_opus.data.ai.AiEvaluationRepository
 import diploma.work.magnum_opus.data.preferences.PreferencesRepository
 import diploma.work.magnum_opus.data.repository.MaterialRepository
 import diploma.work.magnum_opus.databinding.ActivityMainBinding
@@ -228,6 +232,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         private const val ID_HIDE_COMPLETED = 1
         private const val ID_SORT = 2
         private const val ID_INTERVALS = 7
+        private const val ID_AI_SETTINGS = 8
     }
 
     private fun createPopupMenuFilter(view: View): PopupMenu {
@@ -291,15 +296,61 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private fun createPopupMenuMore(view: View): PopupMenu {
         val popupMenu = PopupMenu(view.context, view)
         popupMenu.menu.add(2, ID_INTERVALS, Menu.NONE, getString(R.string.intervals_label))
+        popupMenu.menu.add(2, ID_AI_SETTINGS, Menu.NONE, getString(R.string.ai_settings))
         popupMenu.setOnMenuItemClickListener {
             when (it.itemId) {
                 ID_INTERVALS -> {
                     val intent = Intent(this@MainActivity, IntervalsActivity::class.java)
                     startActivity(intent)
                 }
+
+                ID_AI_SETTINGS -> showAiServerDialog()
             }
             return@setOnMenuItemClickListener true
         }
         return popupMenu
+    }
+
+    /**
+     * Диалог настройки адреса ИИ-сервера оценки (FRIDA-Decisions).
+     * Позволяет проверить соединение (эндпоинт `/health`) и сохранить новый адрес.
+     */
+    private fun showAiServerDialog() {
+        val repository = AiEvaluationRepository.getInstance(application)
+        val input = EditText(this).apply {
+            setText(repository.serverUrl.value)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            hint = getString(R.string.ai_server_url_hint)
+            setSingleLine()
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.ai_server_url)
+            .setView(input)
+            .setPositiveButton(R.string.ok) { _, _ ->
+                val url = input.text.toString().trim()
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    repository.setServerUrl(url)
+                    Toast.makeText(this, R.string.ai_server_url_set, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, R.string.ai_server_url_invalid, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .setNeutralButton(R.string.ai_server_check) { _, _ ->
+                lifecycleScope.launch {
+                    Toast.makeText(this@MainActivity, R.string.ai_server_checking, Toast.LENGTH_SHORT).show()
+                    repository.health().onSuccess { info ->
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.ai_server_ok, info.evaluator, info.model),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }.onFailure {
+                        Toast.makeText(this@MainActivity, R.string.ai_server_unavailable, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .create()
+        dialog.show()
     }
 }

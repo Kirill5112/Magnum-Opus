@@ -49,6 +49,22 @@
     <string name="next_delay_missing">Не найдена задержка для следующего повторения</string>
     <string name="next_repetition_schedule_failed">Не удалось запланировать следующее повторение</string>
 
+    <!-- ИИ-оценка (FRIDA-Decisions) -->
+    <string name="rep_answer_hint">Что вы помните по материалу?</string>
+    <string name="rep_ai_evaluate">Оценить ИИ</string>
+    <string name="ai_evaluation_done">ИИ оценил степень запоминания</string>
+    <string name="ai_evaluation_failed">Не удалось получить оценку ИИ, оцените вручную</string>
+    <string name="ai_answer_empty">Введите ответ, чтобы отправить его на оценку</string>
+    <string name="ai_settings">Настройка ИИ-сервера</string>
+    <string name="ai_server_url">URL ИИ-сервера</string>
+    <string name="ai_server_url_hint">http://10.0.2.2:8000/</string>
+    <string name="ai_server_url_set">Адрес сервера сохранён</string>
+    <string name="ai_server_url_invalid">Некорректный адрес: начните с http:// или https://</string>
+    <string name="ai_server_check">Проверить</string>
+    <string name="ai_server_checking">Проверяю сервер…</string>
+    <string name="ai_server_ok">Сервер доступен: %1$s (%2$s)</string>
+    <string name="ai_server_unavailable">Сервер недоступен</string>
+
     <!-- Уведомления -->
     <string name="notification_channel_name">Magnum Opus</string>
     <string name="notification_channel_description">Канал уведомлений для Magnum Opus</string>

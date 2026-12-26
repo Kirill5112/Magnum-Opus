@@ -1,0 +1,5 @@
+-r requirements.txt
+# PyTorch-бэкенд FRIDA-Decisions V1: GPU (bf16) или CPU (fp32).
+frida-decisions[torch] @ git+https://github.com/ai-forever/FRIDA-Decisions@v0.4.0
+# frida-decisions 0.4.0 использует tokenizer.no_truncation(), удалённый в tokenizers 1.0.
+tokenizers>=0.20,<1.0
