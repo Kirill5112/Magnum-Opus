@@ -5,7 +5,7 @@ import diploma.work.magnum_opus.data.db.AppDatabase
 import diploma.work.magnum_opus.data.db.dao.IntervalsDao
 import diploma.work.magnum_opus.data.db.entity.IntervalEntity
 import diploma.work.magnum_opus.data.db.entity.IntervalsEntity
-import diploma.work.magnum_opus.model.Intervals
+import diploma.work.magnum_opus.domain.model.Intervals
 import kotlinx.coroutines.flow.Flow
 
 class IntervalsRepository internal constructor(private val intervalsDao: IntervalsDao) {

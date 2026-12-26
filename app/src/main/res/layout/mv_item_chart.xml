@@ -4,8 +4,8 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.github.mikephil.charting.charts.LineChart
-        android:id="@+id/lineChart"
+    <diploma.work.magnum_opus.ui.common.RepetitionChartView
+        android:id="@+id/repetitionChart"
         android:layout_width="match_parent"
         android:layout_height="300dp"
         android:background="@color/white" />

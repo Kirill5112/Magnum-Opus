@@ -6,7 +6,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import diploma.work.magnum_opus.data.db.entity.IntervalEntity
 import diploma.work.magnum_opus.data.db.entity.IntervalsEntity
-import diploma.work.magnum_opus.model.Intervals
+import diploma.work.magnum_opus.domain.model.Intervals
 import kotlinx.coroutines.flow.Flow
 
 /**

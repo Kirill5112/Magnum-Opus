@@ -7,10 +7,10 @@ import diploma.work.magnum_opus.data.db.entity.IntervalEntity
 import diploma.work.magnum_opus.data.db.entity.IntervalsEntity
 import diploma.work.magnum_opus.data.db.entity.MaterialEntity
 import diploma.work.magnum_opus.data.db.entity.RepetitionEntity
-import diploma.work.magnum_opus.item.ItemOfMaterialAdapter
-import diploma.work.magnum_opus.item.ItemOfRepetitionAdapter
-import diploma.work.magnum_opus.model.ActiveReminder
-import diploma.work.magnum_opus.model.Intervals
+import diploma.work.magnum_opus.domain.model.ActiveReminder
+import diploma.work.magnum_opus.domain.model.Intervals
+import diploma.work.magnum_opus.ui.item.ItemOfMaterialAdapter
+import diploma.work.magnum_opus.ui.item.ItemOfRepetitionAdapter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf

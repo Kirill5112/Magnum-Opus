@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/title"
-    tools:context=".RepetitionActivity">
+    tools:context=".ui.RepetitionActivity">
 
     <LinearLayout
         android:id="@+id/rep_container"

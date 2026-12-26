@@ -5,8 +5,8 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import diploma.work.magnum_opus.data.db.entity.RepetitionEntity
-import diploma.work.magnum_opus.item.ItemOfRepetitionAdapter
-import diploma.work.magnum_opus.model.ActiveReminder
+import diploma.work.magnum_opus.domain.model.ActiveReminder
+import diploma.work.magnum_opus.ui.item.ItemOfRepetitionAdapter
 import kotlinx.coroutines.flow.Flow
 
 /**

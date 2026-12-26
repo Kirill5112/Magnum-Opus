@@ -5,9 +5,9 @@ import diploma.work.magnum_opus.data.db.AppDatabase
 import diploma.work.magnum_opus.data.db.dao.RepetitionDao
 import diploma.work.magnum_opus.data.db.mapper.toEntity
 import diploma.work.magnum_opus.data.db.mapper.toModel
-import diploma.work.magnum_opus.item.ItemOfRepetitionAdapter
-import diploma.work.magnum_opus.model.ActiveReminder
-import diploma.work.magnum_opus.model.Repetition
+import diploma.work.magnum_opus.domain.model.ActiveReminder
+import diploma.work.magnum_opus.domain.model.Repetition
+import diploma.work.magnum_opus.ui.item.ItemOfRepetitionAdapter
 import kotlinx.coroutines.flow.Flow
 
 class RepetitionRepository internal constructor(private val repetitionDao: RepetitionDao) {

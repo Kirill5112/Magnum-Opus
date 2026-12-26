@@ -1,6 +1,6 @@
 package diploma.work.magnum_opus.data.preferences
 
-import diploma.work.magnum_opus.model.MaterialSort
+import diploma.work.magnum_opus.domain.model.MaterialSort
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

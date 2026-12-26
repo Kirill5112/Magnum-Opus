@@ -5,7 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import diploma.work.magnum_opus.data.db.entity.MaterialEntity
-import diploma.work.magnum_opus.item.ItemOfMaterialAdapter
+import diploma.work.magnum_opus.ui.item.ItemOfMaterialAdapter
 import kotlinx.coroutines.flow.Flow
 
 /**

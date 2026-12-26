@@ -1,6 +1,6 @@
 package diploma.work.magnum_opus.data.repository
 
-import diploma.work.magnum_opus.model.Repetition
+import diploma.work.magnum_opus.domain.model.Repetition
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

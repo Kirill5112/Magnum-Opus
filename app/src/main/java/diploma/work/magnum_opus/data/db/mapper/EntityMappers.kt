@@ -2,8 +2,8 @@ package diploma.work.magnum_opus.data.db.mapper
 
 import diploma.work.magnum_opus.data.db.entity.MaterialEntity
 import diploma.work.magnum_opus.data.db.entity.RepetitionEntity
-import diploma.work.magnum_opus.model.Repetition
-import diploma.work.magnum_opus.model.StudyMaterial
+import diploma.work.magnum_opus.domain.model.Repetition
+import diploma.work.magnum_opus.domain.model.StudyMaterial
 
 /** Сущность материала из БД в доменную модель. */
 fun MaterialEntity.toModel(): StudyMaterial = StudyMaterial(

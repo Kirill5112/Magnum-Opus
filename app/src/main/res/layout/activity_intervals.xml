@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:background="#212020"
     android:paddingTop="0dp"
-    tools:context=".IntervalsActivity">
+    tools:context=".ui.IntervalsActivity">
 
     <LinearLayout
         android:id="@+id/intervals_container"

@@ -6,9 +6,9 @@ import diploma.work.magnum_opus.data.db.dao.MaterialDao
 import diploma.work.magnum_opus.data.db.mapper.toEntity
 import diploma.work.magnum_opus.data.db.mapper.toModel
 import diploma.work.magnum_opus.data.preferences.PreferencesRepository
-import diploma.work.magnum_opus.item.ItemOfMaterialAdapter
-import diploma.work.magnum_opus.model.MaterialSort
-import diploma.work.magnum_opus.model.StudyMaterial
+import diploma.work.magnum_opus.domain.model.MaterialSort
+import diploma.work.magnum_opus.domain.model.StudyMaterial
+import diploma.work.magnum_opus.ui.item.ItemOfMaterialAdapter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest

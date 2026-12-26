@@ -70,7 +70,6 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.preference)
     implementation(libs.coil)
-    implementation(libs.mpandroidchart)
     implementation(libs.androidx.uiautomator)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)

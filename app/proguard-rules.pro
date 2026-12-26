@@ -17,14 +17,9 @@
 # ===== Доменные модели, строки адаптеров и адаптеры =====
 # Модели сравниваются и используются адаптерами RecyclerView; сохраняем их целиком,
 # чтобы DiffUtil и сериализация состояний не зависели от переименования полей.
--keep class diploma.work.magnum_opus.model.** { *; }
--keep class diploma.work.magnum_opus.item.** { *; }
--keep class diploma.work.magnum_opus.adapter.** { *; }
-
-# ===== MPAndroidChart =====
-# Библиотека использует отражение и перечисляет классы по именам.
--keep class com.github.mikephil.charting.** { *; }
--dontwarn com.github.mikephil.charting.**
+-keep class diploma.work.magnum_opus.domain.model.** { *; }
+-keep class diploma.work.magnum_opus.ui.item.** { *; }
+-keep class diploma.work.magnum_opus.ui.adapter.** { *; }
 
 # ===== Coil =====
 # Coil поставляет собственные consumer-правила; дополнительных keep-правил не требуется.

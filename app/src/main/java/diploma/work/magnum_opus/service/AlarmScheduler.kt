@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
-import diploma.work.magnum_opus.receiver.NotificationReceiver
+import diploma.work.magnum_opus.service.receiver.NotificationReceiver
 
 /**
  * Планирование и отмена напоминаний о повторении материалов.

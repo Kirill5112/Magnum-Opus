@@ -2,8 +2,8 @@ package diploma.work.magnum_opus.data.repository
 
 import diploma.work.magnum_opus.data.preferences.PreferencesRepository
 import diploma.work.magnum_opus.data.preferences.PreferencesStorage
-import diploma.work.magnum_opus.model.MaterialSort
-import diploma.work.magnum_opus.model.StudyMaterial
+import diploma.work.magnum_opus.domain.model.MaterialSort
+import diploma.work.magnum_opus.domain.model.StudyMaterial
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

@@ -1,7 +1,7 @@
 package diploma.work.magnum_opus.data.preferences
 
 import android.content.Context
-import diploma.work.magnum_opus.model.MaterialSort
+import diploma.work.magnum_opus.domain.model.MaterialSort
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
